@@ -20,7 +20,10 @@ export function buildVideoItemListSchema(projects: PortfolioProject[]) {
     itemListElement: videoProjects.map((project, idx) => {
       const primaryVideo = project.images.find((img) => Boolean(img.youtubeId));
       const youtubeId = primaryVideo?.youtubeId ?? '';
-      const parsedYear = /^\d{4}$/.test(project.year) ? project.year : '2026';
+ const parsedYear = /^\d{4}$/.test(project.year) ? project.year : '2026';
+      const uploadDate = project.uploadDate
+        ? `${project.uploadDate}T00:00:00+08:00`
+        : `${parsedYear}-01-01T00:00:00+08:00`;
 
       return {
         '@type': 'ListItem',
@@ -30,7 +33,8 @@ export function buildVideoItemListSchema(projects: PortfolioProject[]) {
           name: project.title,
           description: project.description,
           thumbnailUrl: [project.coverImage],
-          uploadDate: `${parsedYear}-01-01T00:00:00+08:00`,
+          uploadDate,
+          ...(project.duration ? { duration: project.duration } : {}),
           embedUrl: `https://www.youtube-nocookie.com/embed/${youtubeId}`,
           contentUrl: primaryVideo?.src ?? `https://youtu.be/${youtubeId}`,
           url: `https://stayelli.com/?project=${encodeURIComponent(project.id)}`,

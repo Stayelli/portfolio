@@ -52,6 +52,10 @@ export interface PortfolioProject {
   images: ProjectImage[];
   client?: string;
   year: string;
+  /** Optional ISO-8601 publish date (e.g. "2026-07-11") for VideoObject JSON-LD */
+  uploadDate?: string;
+  /** Optional ISO-8601 duration (e.g. "PT1M4S") for VideoObject JSON-LD */
+  duration?: string;
   roles: string[];
   tags: string[];
   specs?: TechSpecs;
@@ -59,7 +63,7 @@ export interface PortfolioProject {
 }
 
 /** Swap this single ID once a dedicated flagship Showreel is uploaded to YouTube. */
-export const FEATURED_REEL_ID = 'cinematic-reel-2024';
+export const FEATURED_REEL_ID = 'showreel-2026';
 
 /**
  * Selects a cover frame by stable filename fragment instead of array index,
@@ -70,9 +74,36 @@ function pickCover(list: readonly string[], filenameMatch: string): string {
 }
 
 export const portfolioProjects: PortfolioProject[] = [
-  // ==========================================================================
+ // ==========================================================================
   // VIDEO & POST-PRODUCTION — WIDESCREEN (16:9)
   // ==========================================================================
+  {
+    id: 'showreel-2026',
+    title: 'Color Grading & Cinematography Showreel 2026',
+    category: 'Videos',
+    aspectRatio: '16:9',
+    description:
+      'Selected 2026 cinematography and color grading reel spanning Hong Kong street visuals, narrative sequences, live performance, documentary action, and apparel concept work.',
+    coverImage: 'https://i.ytimg.com/vi/awpmkhL2lq4/maxresdefault.jpg',
+    client: 'Personal',
+    year: '2026',
+    uploadDate: '2026-07-11',
+    duration: 'PT1M4S',
+    roles: ['Cinematography', 'Editing', 'Color Grading'],
+    tags: ['Showreel', 'Color Grading', 'Cinematography'],
+    images: [
+      {
+        id: 'showreel-2026-video',
+        src: 'https://youtu.be/awpmkhL2lq4',
+        youtubeId: 'awpmkhL2lq4',
+        thumbnail: 'https://i.ytimg.com/vi/awpmkhL2lq4/maxresdefault.jpg',
+        title: 'Stayelli - Color Grading & Cinematography Showreel 2026',
+        description:
+          '2026 cinematography and color grading showreel by Stayelli.',
+        isVideo: true,
+      },
+    ],
+  },
   {
     id: 'cinematic-reel-2024',
     title: 'Claws by Tenshi',
