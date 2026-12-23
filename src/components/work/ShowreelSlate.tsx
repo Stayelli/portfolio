@@ -1,6 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Play } from 'lucide-react';
 import { PortfolioProject } from '../../data/portfolioData';
+
+const YT_THUMB_MATCH =
+  /^https?:\/\/(?:i\.ytimg\.com|img\.youtube\.com)\/vi\/([^/]+)\/[^/]+\.jpg/i;
+
+const YT_FALLBACK_ORDER = [
+  'maxresdefault.jpg',
+  'sddefault.jpg',
+  'hqdefault.jpg',
+  'hq2.jpg',
+  'hq1.jpg',
+  'hq3.jpg',
+] as const;
 
 export function isVerticalProject(project: PortfolioProject): boolean {
   if (project.aspectRatio) {
@@ -23,11 +35,60 @@ export function getFormatLabel(project: PortfolioProject): string {
   return `${count} ${count === 1 ? 'Frame' : 'Frames'}`;
 }
 
-function getFallbackThumbnail(src: string): string | null {
-  if (src.includes('maxresdefault.jpg')) {
-    return src.replace('maxresdefault.jpg', 'hqdefault.jpg');
+function buildThumbnailCandidates(initialSrc: string): string[] {
+  const match = initialSrc.match(YT_THUMB_MATCH);
+  if (!match?.[1]) {
+    return [initialSrc];
   }
-  return null;
+
+  const id = match[1];
+  const candidates = [initialSrc];
+  for (const file of YT_FALLBACK_ORDER) {
+    const url = `https://i.ytimg.com/vi/${id}/${file}`;
+    if (!candidates.includes(url)) {
+      candidates.push(url);
+    }
+  }
+  return candidates;
+}
+
+function useYouTubeThumbnail(initialSrc: string) {
+  const candidates = useMemo(
+    () => buildThumbnailCandidates(initialSrc),
+    [initialSrc]
+  );
+  const [candidateIndex, setCandidateIndex] = useState(0);
+  const [exhausted, setExhausted] = useState(false);
+
+  useEffect(() => {
+    setCandidateIndex(0);
+    setExhausted(false);
+  }, [initialSrc]);
+
+  const src = candidates[candidateIndex] ?? initialSrc;
+  const isYouTubeUrl = YT_THUMB_MATCH.test(src);
+
+  const advance = () => {
+    if (candidateIndex + 1 < candidates.length) {
+      setCandidateIndex((prev) => prev + 1);
+    } else {
+      setExhausted(true);
+    }
+  };
+
+  const handleError = () => {
+    advance();
+  };
+
+  const handleLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = event.currentTarget;
+    // YouTube returns a 120x90 grey "..." placeholder JPEG for missing renditions
+    if (isYouTubeUrl && img.naturalWidth <= 120 && img.naturalHeight <= 90) {
+      advance();
+    }
+  };
+
+  return { src, exhausted, handleError, handleLoad };
 }
 
 interface ShowreelSlateProps {
@@ -42,13 +103,11 @@ export const ShowreelSlate: React.FC<ShowreelSlateProps> = ({
   previewLoopSrc,
   onPlay,
 }) => {
-  const [imgSrc, setImgSrc] = useState(project.coverImage);
+  const { src, exhausted, handleError, handleLoad } = useYouTubeThumbnail(
+    project.coverImage
+  );
   const [canPlayAmbient, setCanPlayAmbient] = useState(false);
   const displayTitle = getDisplayTitle(project.title);
-
-  useEffect(() => {
-    setImgSrc(project.coverImage);
-  }, [project.coverImage]);
 
   useEffect(() => {
     if (!previewLoopSrc || typeof window === 'undefined') {
@@ -74,13 +133,6 @@ export const ShowreelSlate: React.FC<ShowreelSlateProps> = ({
     return () => mediaQuery.removeEventListener('change', evaluate);
   }, [previewLoopSrc]);
 
-  const handleImageError = () => {
-    const fallback = getFallbackThumbnail(imgSrc);
-    if (fallback && fallback !== imgSrc) {
-      setImgSrc(fallback);
-    }
-  };
-
   return (
     <button
       type="button"
@@ -92,7 +144,7 @@ export const ShowreelSlate: React.FC<ShowreelSlateProps> = ({
         {canPlayAmbient && previewLoopSrc ? (
           <video
             src={previewLoopSrc}
-            poster={imgSrc}
+            poster={exhausted ? undefined : src}
             autoPlay
             muted
             loop
@@ -101,14 +153,21 @@ export const ShowreelSlate: React.FC<ShowreelSlateProps> = ({
             aria-hidden="true"
             className="w-full h-full object-cover transition-transform duration-500 ease-cinema group-hover:scale-[1.03]"
           />
-        ) : (
+        ) : !exhausted ? (
           <img
-            src={imgSrc}
+            key={src}
+            src={src}
             alt={displayTitle}
-            onError={handleImageError}
+            onError={handleError}
+            onLoad={handleLoad}
             fetchPriority="high"
             decoding="async"
             className="w-full h-full object-cover transition-transform duration-500 ease-cinema group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div
+            className="w-full h-full bg-[radial-gradient(ellipse_80%_65%_at_50%_40%,rgba(200,40,29,0.16),transparent_70%),linear-gradient(180deg,#111114_0%,#050507_100%)]"
+            aria-hidden="true"
           />
         )}
 
@@ -171,10 +230,11 @@ export const ProjectPlate: React.FC<ProjectPlateProps> = ({
   variant,
   onOpen,
 }) => {
-  const [imgSrc, setImgSrc] = useState(project.coverImage);
+  const { src, exhausted, handleError, handleLoad } = useYouTubeThumbnail(
+    project.coverImage
+  );
   const displayTitle = getDisplayTitle(project.title);
   const formattedIndex = String(index + 1).padStart(2, '0');
-  const isHqThumb = imgSrc.includes('hqdefault.jpg');
 
   const aspectClass =
     variant === 'vertical'
@@ -182,19 +242,6 @@ export const ProjectPlate: React.FC<ProjectPlateProps> = ({
       : variant === 'landscape'
         ? 'aspect-video'
         : 'aspect-[4/3]';
-
-  // Only scale landscape hqdefault YouTube thumbnails to crop baked-in 4:3 letterbox bars
-  const imgScaleClass =
-    variant === 'landscape' && isHqThumb
-      ? 'scale-[1.34] group-hover:scale-[1.38]'
-      : 'scale-100 group-hover:scale-[1.03]';
-
-  const handleImageError = () => {
-    const fallback = getFallbackThumbnail(imgSrc);
-    if (fallback && fallback !== imgSrc) {
-      setImgSrc(fallback);
-    }
-  };
 
   const secondaryMeta =
     project.roles.length > 0
@@ -211,14 +258,23 @@ export const ProjectPlate: React.FC<ProjectPlateProps> = ({
       <div
         className={`relative w-full ${aspectClass} overflow-hidden rounded-frame border border-ink/10 bg-surface transition-colors duration-300 ease-cinema group-hover:border-ember/55`}
       >
-        <img
-          src={imgSrc}
-          alt={displayTitle}
-          onError={handleImageError}
-          loading="lazy"
-          decoding="async"
-          className={`w-full h-full object-cover transition-transform duration-500 ease-cinema ${imgScaleClass}`}
-        />
+        {!exhausted ? (
+          <img
+            key={src}
+            src={src}
+            alt={displayTitle}
+            onError={handleError}
+            onLoad={handleLoad}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover scale-100 transition-transform duration-500 ease-cinema group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div
+            className="w-full h-full bg-elevated"
+            aria-hidden="true"
+          />
+        )}
 
         {project.category === 'Videos' && (
           <>
