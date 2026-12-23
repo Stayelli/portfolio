@@ -1,520 +1,513 @@
-import React, { useState, useEffect } from 'react';
-import { Mail, Phone, MapPin, Camera, Film, Scissors, Palette, ArrowRight } from 'lucide-react';
-import { motion, AnimatePresence, Variants } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowRight, ArrowUpRight, FileText, Play } from 'lucide-react';
+import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 
-import { AnimatedSocialIcons } from './components/AnimatedSocialIcons';
-import { Enhanced3DNavigation } from './components/Enhanced3DNavigation';
-import { ProjectViewer } from './components/ProjectViewer';
-import { portfolioProjects, categoryLabels, PortfolioProject } from './data/portfolioData';
-import stayelliPortrait from '/images/stayelli_portrait.avif';
-import { SpeedInsights } from "@vercel/speed-insights/react"
-import { Analytics } from "@vercel/analytics/react"
-import { LiquidBackground } from './components/LiquidBackground'; 
-import { LoadingScreen } from './components/LoadingScreen';
+import {
+  FEATURED_REEL_ID,
+  portfolioProjects,
+  categoryLabels,
+  PortfolioProject,
+  ProjectCategory,
+} from './data/portfolioData';
+import { useDocumentMeta } from './hooks/useDocumentMeta';
+import { injectVideoSchema } from './lib/schema';
+import { SiteHeader } from './components/layout/SiteHeader';
+import { SiteFooter } from './components/layout/SiteFooter';
+import {
+  ShowreelSlate,
+  ProjectPlate,
+  isVerticalProject,
+} from './components/work/ShowreelSlate';
+import { CaseStudyModal } from './components/work/CaseStudyModal';
 
-// Define a consistent "glass" style for all cards
-const glassCardStyle = (isDarkMode: boolean) => ({
-  background: isDarkMode 
-    ? 'rgba(18, 18, 18, 0.4)' // Premium black
-    : 'rgba(255, 255, 255, 0.5)', // bg-white/50
-  backdropFilter: 'blur(20px)',
-  WebkitBackdropFilter: 'blur(20px)',
-  border: isDarkMode ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(255, 255, 255, 0.2)',
-  boxShadow: isDarkMode
-    ? '0 10px 30px rgba(0, 0, 0, 0.2)'
-    : '0 10px 30px rgba(0, 0, 0, 0.1)'
-});
-
-const sectionVariants: Variants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      type: 'spring',
-      damping: 30,
-      stiffness: 100,
-      duration: 0.8,
-    }
-  }
-};
-
-const gridItemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { 
-    opacity: 1, 
-    y: 0,
-    transition: { type: 'spring', stiffness: 300, damping: 25 }
+const CAPABILITIES = [
+  {
+    index: '01',
+    title: 'Cinematography & Production',
+    summary:
+      'I plan and shoot commercial films, product stories, and social campaigns on stabilized cinema rigs with purposeful lighting designed to cut together cleanly in post.',
+    stack: ['Sony A6400 Rig', 'DJI RS 3 Mini', '35mm / 50mm f/1.8 OSS'],
   },
-  exit: { 
-    opacity: 0, 
-    y: -20,
-    transition: { duration: 0.2 }
+  {
+    index: '02',
+    title: 'Video Editing & Pacing',
+    summary:
+      'I structure narrative brand films and fast-turnaround vertical edits—balancing rhythm, sound design, and multi-aspect formatting across web, broadcast, and social.',
+    stack: ['DaVinci Resolve Studio', 'Premiere Pro', '16:9 & 9:16 Delivery'],
   },
-};
+  {
+    index: '03',
+    title: 'Color Grading & Post-Production',
+    summary:
+      'I build consistent CST and log-to-display pipelines across mixed camera sources—handling chroma keying, spill suppression, and clean master exports.',
+    stack: ['CST · S-Log2/3 & HLG3', 'Chroma Keying & Fusion', 'ProRes 4444'],
+  },
+  {
+    index: '04',
+    title: 'Product Stills & Brand Assets',
+    summary:
+      'I also deliver commercial photography, visual identity work, and 3D environment staging so campaigns share one cohesive visual language.',
+    stack: ['Studio Lighting', 'Retouching', 'Identity & 3D'],
+  },
+];
+
+const REVEAL_EASE = [0.22, 1, 0.36, 1] as const;
 
 function App() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(true);
-  const [activeSection, setActiveSection] = useState('home');
-  const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
-
-  // Automatically sets the default filter to the first category in your data file
-  const defaultCategory = Object.keys(categoryLabels).length > 0 ? Object.keys(categoryLabels)[0] : 'Branded';
-  const [activeFilter, setActiveFilter] = useState<string>(defaultCategory);
+  useDocumentMeta({
+    title: 'Stayelli — Video Production & Post-Production Generalist',
+    description:
+      'Commercial video production, editing, DaVinci Resolve color grading, and post-production by Stanley Latonero (Stayelli). Available for brands and studios in Hong Kong, Manila, and remote.',
+    canonicalUrl: 'https://stayelli.com/',
+  });
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 2500); 
-    return () => clearTimeout(timer);
+    return injectVideoSchema(portfolioProjects);
   }, []);
 
-  const filteredProjects = React.useMemo(() => {
-    return portfolioProjects.filter(project => project.category === activeFilter);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const categoryEntries = Object.entries(categoryLabels) as Array<
+    [ProjectCategory, string]
+  >;
+  const [activeFilter, setActiveFilter] = useState<ProjectCategory>('Videos');
+  const [autoPlayModal, setAutoPlayModal] = useState(false);
+
+  const selectedProjectId = searchParams.get('project');
+  const selectedProject = useMemo(() => {
+    if (!selectedProjectId) return null;
+    return portfolioProjects.find((p) => p.id === selectedProjectId) ?? null;
+  }, [selectedProjectId]);
+
+  const featuredReel = useMemo(() => {
+    return (
+      portfolioProjects.find((p) => p.id === FEATURED_REEL_ID) ??
+      portfolioProjects.find((p) => p.category === 'Videos') ??
+      portfolioProjects[0]
+    );
+  }, []);
+
+  const filteredProjects = useMemo(() => {
+    return portfolioProjects.filter((project) => project.category === activeFilter);
   }, [activeFilter]);
 
-  const openProject = (project: PortfolioProject) => {
-    document.body.style.overflow = 'hidden';
-    setSelectedProject(project);
+  const landscapeVideos = useMemo(() => {
+    if (activeFilter !== 'Videos') return [];
+    return filteredProjects.filter((project) => !isVerticalProject(project));
+  }, [activeFilter, filteredProjects]);
+
+  const verticalVideos = useMemo(() => {
+    if (activeFilter !== 'Videos') return [];
+    return filteredProjects.filter((project) => isVerticalProject(project));
+  }, [activeFilter, filteredProjects]);
+
+  const openProject = (project: PortfolioProject, autoPlay = false) => {
+    setAutoPlayModal(autoPlay);
+    const next = new URLSearchParams(searchParams);
+    next.set('project', project.id);
+    setSearchParams(next);
   };
 
   const closeProject = () => {
-    document.body.style.overflow = 'unset';
-    setSelectedProject(null);
-  };
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const sections = ['home', 'about', 'skills', 'portfolio', 'contact'];
-      const scrollPosition = window.scrollY + 200; 
-      
-      for (const sectionId of sections) {
-        const element = document.getElementById(sectionId);
-        if (element) {
-          const { offsetTop, offsetHeight } = element;
-          if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
-            setActiveSection(sectionId);
-            break;
-          }
-        }
-      }
-      
-      const contactElement = document.getElementById('contact');
-      if (contactElement) {
-        const { offsetTop } = contactElement;
-        const windowHeight = window.innerHeight;
-        const documentHeight = document.documentElement.scrollHeight;
-        
-        if (scrollPosition >= offsetTop - 100 || 
-            window.scrollY + windowHeight >= documentHeight - 100) {
-          setActiveSection('contact');
-        }
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    handleScroll(); 
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [isDarkMode]);
-
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId);
-    if (element) {
-      const elementPosition = element.offsetTop;
-      const offsetPosition = elementPosition - 120; 
-      
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
-      setIsMenuOpen(false);
-    }
+    setAutoPlayModal(false);
+    const next = new URLSearchParams(searchParams);
+    next.delete('project');
+    setSearchParams(next, { replace: true });
   };
 
   return (
-    <>
-      <AnimatePresence>
-        {isLoading && <LoadingScreen />}
-      </AnimatePresence>
+    <div className="min-h-dvh bg-canvas text-ink relative">
+      <SiteHeader />
 
-      <div className="min-h-dvh transition-colors duration-500 bg-transparent">
-        
-        <LiquidBackground />
+      <main id="main-content">
+        {/* === BAND 1: ASYMMETRIC HERO + SHOWREEL SLATE === */}
+        <section
+          id="home"
+          className="relative pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-24 stayelli-tungsten-wash"
+        >
+          <div className="max-w-editorial mx-auto px-5 sm:px-8 lg:px-14">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-end">
+              {/* Left Positioning Column */}
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, ease: REVEAL_EASE }}
+                className="lg:col-span-5 space-y-6"
+              >
+                <div className="inline-flex items-center gap-2 text-spec text-ink-muted">
+                  <span className="w-1.5 h-1.5 rounded-full bg-live" aria-hidden="true" />
+                  <span>Available · Hong Kong &amp; Manila</span>
+                </div>
 
-        <Enhanced3DNavigation
-          isMenuOpen={isMenuOpen}
-          setIsMenuOpen={setIsMenuOpen}
-          isDarkMode={isDarkMode}
-          setIsDarkMode={setIsDarkMode}
-          scrollToSection={scrollToSection}
-          activeSection={activeSection}
-        />
+                <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] xl:text-[4rem] font-semibold tracking-[-0.035em] leading-[0.98] text-ink">
+                  Video Production &amp; Post-Production Generalist.
+                </h1>
 
-        {/* === HERO SECTION === */}
-        <section id="home" className="min-h-dvh flex items-center pt-24 pb-16 relative">
-          <div className="max-w-7xl mx-auto px-6 w-full">
-            <div className="flex justify-center text-center">
-              
-              <motion.div 
-                className="max-w-4xl"
+                <p className="text-base sm:text-lg text-ink-secondary leading-relaxed max-w-md">
+                  I film, edit, and color grade commercial work for brands—and step directly into post-production pipelines for studios and agencies.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => openProject(featuredReel, true)}
+                    className="inline-flex items-center gap-2 px-5 py-3 bg-tally hover:bg-ember text-ink text-spec font-medium rounded-control transition-colors duration-200 ease-cinema"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" strokeWidth={1.75} />
+                    <span>Watch Showreel</span>
+                  </button>
+
+                  <a
+                    href="/services"
+                    className="inline-flex items-center gap-1.5 px-5 py-3 bg-transparent hover:bg-elevated border border-ink/20 hover:border-ink/40 text-ink text-spec font-medium rounded-control transition-colors duration-200 ease-cinema"
+                  >
+                    <span>View Services</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </a>
+                </div>
+              </motion.div>
+
+              {/* Right Showreel Viewfinder Frame */}
+              <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.2 }}
+                transition={{ duration: 0.65, delay: 0.08, ease: REVEAL_EASE }}
+                className="lg:col-span-7"
               >
-                <h1 className="text-7xl md:text-8xl lg:text-9xl font-bold text-gray-900 dark:text-white mb-4 leading-none tracking-tight">
-                  <motion.span 
-                    className="inline-block relative z-10"
-                    whileHover={{ scale: 1.1, rotate: -2, transition: { type: 'spring', stiffness: 300 } }}
+                <ShowreelSlate
+                  project={featuredReel}
+                  onPlay={(proj) => openProject(proj, true)}
+                />
+              </motion.div>
+            </div>
+          </div>
+        </section>
+
+        {/* === BAND 2: DUAL-AUDIENCE POSITIONING STRIP === */}
+        <section
+          aria-label="How I work with brands and studios"
+          className="border-y border-ink/10 bg-surface/55"
+        >
+          <div className="max-w-editorial mx-auto px-5 sm:px-8 lg:px-14">
+            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-ink/10">
+              <div className="py-8 md:pr-10 flex flex-col gap-3">
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="text-spec text-tally">01 / For Brands</span>
+                  <span className="text-spec text-ink-muted">End-to-End</span>
+                </div>
+                <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-lg">
+                  Need campaign video, vertical cut-downs, or launch visuals? I handle pre-production planning, filming, editing, and color grading from brief to final export.
+                </p>
+                <div className="flex flex-wrap items-center gap-5 pt-1">
+                  <a
+                    href="/services"
+                    className="inline-flex items-center gap-1 text-spec text-ink hover:text-ember transition-colors"
                   >
-                    Stay
-                  </motion.span>
-                  <motion.span 
-                    className="inline-block text-gray-600 dark:text-gray-400 relative z-10"
-                    whileHover={{ scale: 1.1, rotate: 2, transition: { type: 'spring', stiffness: 300 } }}
+                    <span>Rates &amp; Scope</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </a>
+                  <a
+                    href="/start"
+                    className="inline-flex items-center gap-1 text-spec text-ink-secondary hover:text-ink transition-colors"
                   >
-                    elli
-                  </motion.span>
-                </h1>
-                
-                {/* The Hook */}
-                <h2 className="text-3xl md:text-5xl lg:text-6xl font-bold text-gray-900 dark:text-white mb-6 leading-tight tracking-tight">
-                  High-Retention Visual Campaigns for Brands.
+                    <span>Submit a Brief</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </a>
+                </div>
+              </div>
+
+              <div className="py-8 md:pl-10 flex flex-col gap-3">
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="text-spec text-tally">02 / For Studios &amp; Agencies</span>
+                  <span className="text-spec text-ink-muted">Freelance &amp; Roles</span>
+                </div>
+                <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-lg">
+                  Hiring a dependable video editor, colorist, or camera/post generalist? I slot straight into DaVinci Resolve grading, keying, and multi-format delivery workflows.
+                </p>
+                <div className="flex flex-wrap items-center gap-5 pt-1">
+                  <a
+                    href="#capabilities"
+                    className="inline-flex items-center gap-1 text-spec text-ink hover:text-ember transition-colors"
+                  >
+                    <span>View Pipeline</span>
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </a>
+                  <a
+                    href="mailto:stayelli.multimedia@gmail.com"
+                    className="inline-flex items-center gap-1 text-spec text-ink-secondary hover:text-ink transition-colors"
+                  >
+                    <span>Direct Email</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* === BAND 3: SELECTED WORK (CONTACT SHEET) === */}
+        <section id="portfolio" className="py-20 sm:py-24 lg:py-28">
+          <div className="max-w-editorial mx-auto px-5 sm:px-8 lg:px-14">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-ink/10 mb-10 sm:mb-12">
+              <div className="space-y-2.5">
+                <p className="text-spec text-ink-muted">01 — Archive</p>
+                <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-medium tracking-[-0.03em] text-ink">
+                  Selected Work
+                </h2>
+              </div>
+
+              <div
+                role="tablist"
+                aria-label="Filter portfolio by discipline"
+                className="flex flex-wrap items-center gap-x-6 gap-y-3"
+              >
+                {categoryEntries.map(([key, label]) => {
+                  const isActive = activeFilter === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveFilter(key)}
+                      className={`relative pb-3 text-spec transition-colors duration-200 whitespace-nowrap ${
+                        isActive
+                          ? 'text-ink'
+                          : 'text-ink-muted hover:text-ink-secondary'
+                      }`}
+                    >
+                      {label}
+                      {isActive && (
+                        <motion.span
+                          layoutId="work-tab-underline"
+                          transition={{ duration: 0.28, ease: REVEAL_EASE }}
+                          className="absolute inset-x-0 bottom-0 h-[2px] bg-tally"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <AnimatePresence mode="wait">
+              {activeFilter === 'Videos' ? (
+                <motion.div
+                  key="videos-view"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28, ease: REVEAL_EASE }}
+                  className="space-y-16"
+                >
+                  {landscapeVideos.length > 0 && (
+                    <div className="space-y-6">
+                      <div className="flex items-baseline justify-between gap-4">
+                        <h3 className="text-spec text-ink-secondary">
+                          Widescreen &amp; Narrative · 16:9
+                        </h3>
+                        <span className="text-spec text-ink-muted">
+                          {String(landscapeVideos.length).padStart(2, '0')} Cuts
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+                        {landscapeVideos.map((project, idx) => (
+                          <ProjectPlate
+                            key={project.id}
+                            project={project}
+                            index={idx}
+                            variant="landscape"
+                            onOpen={(proj) => openProject(proj, false)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {verticalVideos.length > 0 && (
+                    <div className="space-y-6 pt-8 border-t border-ink/10">
+                      <div className="flex items-baseline justify-between gap-4">
+                        <h3 className="text-spec text-ink-secondary">
+                          Vertical Reels &amp; Concepts · 9:16
+                        </h3>
+                        <span className="text-spec text-ink-muted">
+                          {String(verticalVideos.length).padStart(2, '0')} Cuts
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
+                        {verticalVideos.map((project, idx) => (
+                          <ProjectPlate
+                            key={project.id}
+                            project={project}
+                            index={landscapeVideos.length + idx}
+                            variant="vertical"
+                            onOpen={(proj) => openProject(proj, false)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              ) : (
+                <motion.div
+                  key={`${activeFilter}-view`}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28, ease: REVEAL_EASE }}
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10"
+                >
+                  {filteredProjects.map((project, idx) => (
+                    <ProjectPlate
+                      key={project.id}
+                      project={project}
+                      index={idx}
+                      variant="gallery"
+                      onOpen={(proj) => openProject(proj, false)}
+                    />
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </section>
+
+        {/* === BAND 4: CAPABILITIES & PIPELINE LEDGER === */}
+        <section
+          id="capabilities"
+          className="py-20 sm:py-24 lg:py-28 border-t border-ink/10 stayelli-surface-textured"
+        >
+          <div className="max-w-editorial mx-auto px-5 sm:px-8 lg:px-14">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mb-12">
+              <div className="lg:col-span-5 space-y-2.5">
+                <p className="text-spec text-ink-muted">02 — Pipeline</p>
+                <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-medium tracking-[-0.03em] text-ink">
+                  Capabilities
+                </h2>
+              </div>
+              <p className="lg:col-span-7 text-base sm:text-lg text-ink-secondary leading-relaxed max-w-2xl lg:self-end">
+                Built to cover both production days and the finish in post—whether I am directing a solo brand shoot or delivering graded timelines inside an agency team.
+              </p>
+            </div>
+
+            <div className="divide-y divide-ink/10 border-y border-ink/10">
+              {CAPABILITIES.map((cap) => (
+                <div
+                  key={cap.index}
+                  className="group py-8 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start transition-colors duration-200 hover:bg-canvas/40 px-2 -mx-2"
+                >
+                  <div className="lg:col-span-4 flex items-baseline gap-4">
+                    <span className="text-spec text-tally shrink-0">{cap.index}</span>
+                    <h3 className="font-display text-xl sm:text-2xl font-medium tracking-tight text-ink">
+                      {cap.title}
+                    </h3>
+                  </div>
+
+                  <p className="lg:col-span-5 text-sm sm:text-base text-ink-secondary leading-relaxed">
+                    {cap.summary}
+                  </p>
+
+                  <div className="lg:col-span-3 flex flex-wrap lg:justify-end gap-1.5 pt-0.5">
+                    {cap.stack.map((tool) => (
+                      <span
+                        key={tool}
+                        className="px-2 py-1 border border-ink/12 bg-canvas rounded-frame text-[11px] font-mono uppercase tracking-[0.06em] text-ink-muted group-hover:text-ink-secondary group-hover:border-ink/25 transition-colors"
+                      >
+                        {tool}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* === BAND 5: ABOUT & PORTRAIT === */}
+        <section id="about" className="py-20 sm:py-24 lg:py-28 border-t border-ink/10">
+          <div className="max-w-editorial mx-auto px-5 sm:px-8 lg:px-14">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+              <div className="lg:col-span-7 space-y-6">
+                <p className="text-spec text-ink-muted">04 — About</p>
+                <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-medium tracking-[-0.03em] text-ink">
+                  Stanley Latonero — Stayelli
                 </h2>
 
-                <div className="w-32 h-1 bg-gradient-to-r from-blue-500 to-purple-600 dark:from-white dark:to-gray-400 mb-8 rounded-full shadow-lg mx-auto"></div>
+                <blockquote className="pl-5 border-l-2 border-tally font-display text-xl sm:text-2xl text-ink leading-snug max-w-xl">
+                  “The medium shifts, but the job stays the same: make people stop scrolling and actually feel the cut.”
+                </blockquote>
 
-                {/* The Authority */}
-                <div className="mb-10 max-w-2xl mx-auto">
-                  <p className="text-xl md:text-2xl text-gray-700 dark:text-gray-300 leading-relaxed font-light">
-                    Every shot we film is designed to help your brand grow by<strong className="font-semibold text-gray-900 dark:text-white"> capturing your audience’s attention and turning interest into action.</strong>
-                  </p>
+                <p className="text-base text-ink-secondary leading-relaxed max-w-xl">
+                  I am a video production and post-production generalist operating between Hong Kong and Manila. I focus on turning brief objectives into clean cinematography, tight pacing, and disciplined color work—without bloated agency handoffs or generic template looks.
+                </p>
+
+                <div className="pt-2 flex flex-wrap items-center gap-5">
+                  <a
+                    href="/start"
+                    className="inline-flex items-center gap-2 px-5 py-3 bg-tally hover:bg-ember text-ink text-spec font-medium rounded-control transition-colors duration-200"
+                  >
+                    <span>Start a Project</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </a>
+                  {/* Placeholder PDF path — place file at public/resume.pdf before launch */}
+                  <a
+                    href="/resume.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-5 py-3 border border-ink/20 hover:border-ink/40 hover:bg-elevated text-ink text-spec font-medium rounded-control transition-colors duration-200"
+                  >
+                    <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>Resume / CV (PDF)</span>
+                  </a>
+                  <a
+                    href="https://www.linkedin.com/in/stanley-john-paul-latonero-126486240/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-spec text-ink-secondary hover:text-ink border-b border-ink/20 hover:border-ink pb-1 transition-colors"
+                  >
+                    <span>LinkedIn</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </a>
                 </div>
+              </div>
 
-              {/* The Primary CTA */}
-              <motion.div 
-                className="mb-12 flex justify-center"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <a 
-                  href="/start" 
-                  className="group flex items-center gap-3 px-8 py-4 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-full font-bold text-lg shadow-[0_0_20px_rgba(0,0,0,0.2)] dark:shadow-[0_0_30px_rgba(255,255,255,0.3)] hover:shadow-[0_0_30px_rgba(0,0,0,0.4)] dark:hover:shadow-[0_0_40px_rgba(255,255,255,0.5)] transition-all duration-300"
-                >
-                  Let's Build Your Vision
-                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </a>
-              </motion.div>
-              </motion.div>
-              
+              <div className="lg:col-span-5 lg:justify-self-end w-full max-w-sm">
+                <figure className="space-y-3">
+                  <div className="relative aspect-[4/5] w-full overflow-hidden rounded-frame border border-ink/15 bg-surface viewfinder-frame">
+                    <img
+                      src="/images/stayelli_portrait_web.avif"
+                      alt="Stanley Latonero — Stayelli"
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                  <figcaption className="flex items-center justify-between text-spec text-ink-muted">
+                    <span>Stanley Latonero</span>
+                    <span>HK · MNL</span>
+                  </figcaption>
+                </figure>
+              </div>
             </div>
           </div>
         </section>
+      </main>
 
-        {/* About Section */}
-        <section id="about" className="py-20 relative">
-          <motion.div 
-            className="max-w-6xl mx-auto px-6"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.3 }}
-            variants={sectionVariants}
-          >
-            <div className="text-center mb-16">
-              <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">About Me</h2>
-              <div className="w-24 h-1 bg-gradient-to-r from-blue-500 to-purple-600 dark:from-white dark:to-gray-400 mx-auto rounded-full"></div>
-            </div>
-            
-            <div className="grid md:grid-cols-2 gap-8 md:gap-12 items-center">
-              
-              <motion.div 
-                className="rounded-3xl p-8 shadow-xl transition-all duration-500 hover:scale-[1.03]"
-                style={glassCardStyle(isDarkMode)}
-                variants={sectionVariants}
-              >
-                <p className="text-xl text-gray-800 dark:text-gray-200 mb-6 leading-relaxed font-medium italic">
-                  "The visual medium changes, but the core goal remains constant: impactful storytelling."
-                </p>
-                <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-                  As a visual strategist, I maintain a sharp focus on trending aesthetic standards across film, photography, and motion graphics. But knowing a trend isn't the strategy. I strategically blend technical mastery with your unique brand story, ensuring the final visual solution is potent, purposeful, and perfectly tailored to your project's specific goals.
-                </p>
-              </motion.div>
-              
-              <motion.div className="flex justify-center" variants={sectionVariants}>
-                <div 
-                  className="relative overflow-hidden rounded-3xl p-2 shadow-xl transition-all duration-500 group"
-                  style={glassCardStyle(isDarkMode)}
-                >
-                  <img
-                    src={stayelliPortrait}
-                    alt="Stayelli - Digital Creator"
-                    className="w-80 h-96 lg:w-96 lg:h-[500px] rounded-2xl object-cover transition-all duration-700 group-hover:scale-110"
-                    fetchPriority="high"
-                  />
-                  <div className="absolute inset-2 rounded-2xl bg-gradient-to-t from-blue-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                </div>
-              </motion.div>
+      <SiteFooter />
 
-            </div>
-          </motion.div>
-        </section>
+      <CaseStudyModal
+        project={selectedProject}
+        autoPlay={autoPlayModal}
+        onClose={closeProject}
+      />
 
-        {/* Skills Section - UPDATED TO VIDEO FOCUS */}
-        <section id="skills" className="py-20 relative">
-          <motion.div 
-            className="max-w-6xl mx-auto px-6"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
-            variants={sectionVariants}
-          >
-            <div className="text-center mb-16">
-              <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">Skills & Expertise</h2>
-              <div className="w-24 h-1 bg-gradient-to-r from-blue-500 to-purple-600 dark:from-white dark:to-gray-400 mx-auto rounded-full"></div>
-            </div>
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-              {[
-                { 
-                  icon: Film, 
-                  title: "Cinematography", 
-                  description: "High-fidelity video production utilizing modern stabilized rigs and strategic lighting to engineer premium visual assets.", 
-                  color: "from-orange-500 to-red-500",
-                  category: "Video"
-                },
-                { 
-                  icon: Scissors, 
-                  title: "Kinetic Editing", 
-                  description: "Hook-driven, high-retention post-production. Specialized in fast-paced cuts, sound design, and cross-platform formatting.", 
-                  color: "from-purple-500 to-pink-500",
-                  category: "Post"
-                },
-                { 
-                  icon: Palette, 
-                  title: "Color Grading", 
-                  description: "Premium narrative color pipelines that establish mood, ensure brand consistency, and elevate the perceived value of your product.", 
-                  color: "from-blue-500 to-cyan-500",
-                  category: "Color"
-                },
-                { 
-                  icon: Camera, 
-                  title: "Brand Photography", 
-                  description: "High-resolution retouched stills captured simultaneously during video production to provide a cohesive visual suite.", 
-                  color: "from-green-500 to-teal-500",
-                  category: "Photo"
-                }
-              ].map((skill, index) => (
-                <motion.div 
-                  key={skill.title} 
-                  variants={sectionVariants}
-                  transition={{ delay: index * 0.1 }}
-                >
-                  <div 
-                    className="group text-center p-6 md:p-8 rounded-3xl shadow-xl transition-all duration-500 hover:scale-[1.03] cursor-pointer relative overflow-hidden h-64 md:h-80 flex flex-col justify-center skill-card"
-                    style={glassCardStyle(isDarkMode)}
-                  >
-                    <div className={`absolute inset-0 bg-gradient-to-br ${skill.color} opacity-0 group-hover:opacity-10 transition-opacity duration-500`}></div>
-                    
-                    <div className="flex flex-col justify-center"> 
-                      <div className="relative mb-3 md:mb-4 group-hover:scale-125 transition-transform duration-500">
-                        <skill.icon className="w-8 h-8 md:w-10 md:h-10 text-gray-800 dark:text-gray-200 mx-auto transition-all duration-500 skill-icon" />
-                        <div className={`absolute inset-0 bg-gradient-to-br ${skill.color} rounded-full opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500`}></div>
-                      </div>
-                      
-                      <h3 className="text-lg md:text-xl font-semibold text-gray-900 dark:text-white mb-2 md:mb-3 transition-colors duration-500 skill-title">
-                        {skill.title}
-                      </h3>
-                    </div>
-                    
-                    <p className="text-xs md:text-sm text-gray-600 dark:text-gray-400 transition-colors duration-500 skill-description leading-relaxed h-[5rem] md:h-[6rem] overflow-hidden">
-                      {skill.description}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-        </section>
-
-        {/* Portfolio Section */}
-        <section id="portfolio" className="py-20 relative">
-          <motion.div 
-            className="w-full max-w-6xl mx-auto px-6" 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.1 }}
-            variants={sectionVariants}
-          >
-            <div className="text-center mb-16">
-              <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">Portfolio</h2>
-              <div className="w-24 h-1 bg-gradient-to-r from-blue-500 to-purple-600 dark:from-white dark:to-gray-400 mx-auto rounded-full"></div>
-              <p className="text-lg text-gray-700 dark:text-gray-300 mt-6 max-w-2xl mx-auto">
-                Explore my work across creative disciplines. Select a category to see the projects.
-              </p>
-            </div>
-            
-            {/* DYNAMIC PORTFOLIO FILTERS */}
-            <motion.div 
-              className="flex w-full max-w-md mx-auto p-1.5 rounded-2xl mb-8 md:mb-12"
-              style={glassCardStyle(isDarkMode)}
-              variants={sectionVariants}
-            >
-              {Object.entries(categoryLabels).map(([key, label]) => (
-                <button
-                  key={key}
-                  onClick={() => setActiveFilter(key)}
-                  className={`relative flex-1 py-2.5 rounded-xl font-semibold text-sm md:text-base transition-colors duration-300 ${
-                    activeFilter === key 
-                      ? (isDarkMode ? 'text-gray-900' : 'text-gray-900') 
-                      : (isDarkMode ? 'text-gray-400 hover:text-white' : 'text-gray-500 hover:text-gray-900')
-                  }`}
-                >
-                  <span className="relative z-10">{label}</span>
-                  {activeFilter === key && (
-                    <motion.div
-                      className="absolute inset-0 rounded-xl"
-                      style={{
-                        background: isDarkMode 
-                          ? 'rgba(255, 255, 255, 0.9)' 
-                          : 'rgba(255, 255, 255, 0.9)', 
-                        boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
-                      }}
-                      layoutId="filter-pill"
-                      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                    />
-                  )}
-                </button>
-              ))}
-            </motion.div>
-            
-            <motion.div 
-              layout 
-              className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4"
-            >
-              <AnimatePresence>
-                {filteredProjects.map((project, index) => (
-                  <motion.button
-                    key={project.id}
-                    onClick={() => openProject(project)}
-                    className="relative w-full aspect-square rounded-xl overflow-hidden group shadow-lg"
-                    variants={gridItemVariants} 
-                    initial="hidden"
-                    animate="visible"
-                    exit="exit"
-                    layout 
-                    transition={{ duration: 0.3, delay: index * 0.05 }}
-                  >
-                   <img
-                    src={project.coverImage}
-                    alt={project.title}
-                    // ADDED: scale-[1.35] pushes the baked-in black bars out of the frame.
-                    // CHANGED: group-hover:scale-[1.45] keeps the hover animation smooth.
-                    className="w-full h-full object-cover scale-[1.35] transition-all duration-300 group-hover:scale-[1.45]"
-                    loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center p-4">
-                      <p className="text-white text-base md:text-lg font-bold text-center">
-                        {project.title}
-                      </p>
-                    </div>
-                  </motion.button>
-                ))}
-              </AnimatePresence>
-            </motion.div>
-          </motion.div>
-          
-          <ProjectViewer
-            project={selectedProject}
-            onClose={closeProject}
-            isDarkMode={isDarkMode}
-          />
-        </section>
-
-        {/* Contact Section */}
-        <section id="contact" className="py-20 relative">
-          <motion.div 
-            className="max-w-4xl mx-auto px-6"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
-            variants={sectionVariants}
-          >
-            <div className="text-center mb-16">
-              <h2 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">Let's Create Together</h2>
-              <div className="w-24 h-1 bg-gradient-to-r from-blue-500 to-purple-600 dark:from-white dark:to-gray-400 mx-auto rounded-full mb-6"></div>
-              <p className="text-lg text-gray-700 dark:text-gray-300 leading-relaxed">
-                Ready to bring your creative vision to life? Let's discuss your project and explore the possibilities.
-              </p>
-            </div>
-            <div className="grid md:grid-cols-3 gap-8 text-center">
-              {[
-                { icon: Mail, title: "Email", info: "stayelli.multimedia@gmail.com", color: "from-blue-500 to-cyan-500" },
-                { icon: Phone, title: "Phone", info: "+63 995-970-2451 | +852 9159-9816", color: "from-green-500 to-teal-500" },
-                { icon: MapPin, title: "Location", info: "Hong Kong & Manila, PH", color: "from-purple-500 to-pink-500" }
-              ].map((contact, index) => (
-                <motion.div
-                  key={contact.title}
-                  variants={sectionVariants}
-                  transition={{ delay: index * 0.1 }}
-                >
-                  <div 
-                    className="group p-8 rounded-3xl shadow-xl transition-all duration-500 hover:scale-[1.03] cursor-pointer relative overflow-hidden h-52 flex flex-col justify-center items-center"
-                    style={glassCardStyle(isDarkMode)}
-                  >
-                   <div className={`absolute inset-0 bg-gradient-to-br ${contact.color} opacity-0 group-hover:opacity-10 transition-opacity duration-500`}></div>
-                    <contact.icon className="w-8 h-8 text-gray-800 dark:text-gray-200 mx-auto mb-4 transition-all duration-500 group-hover:scale-125" />
-                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2 transition-colors duration-500">
-                      {contact.title}
-                    </h3>
-                    <p className="text-gray-600 dark:text-gray-400 transition-colors duration-500 text-center break-words">
-                      {contact.info}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-        </section>
-
-        {/* Footer */}
-        <footer 
-          className="py-6 border-t text-center transition-all duration-500 mt-20"
-          style={{
-            background: isDarkMode 
-              ? 'rgba(18, 18, 18, 0.7)' 
-              : 'rgba(255, 255, 255, 0.7)',
-            borderColor: isDarkMode 
-              ? 'rgba(255, 255, 255, 0.1)' 
-              : 'rgba(0, 0, 0, 0.1)',
-            backdropFilter: 'blur(10px)',
-            WebkitBackdropFilter: 'blur(10px)',
-          }}
-        >
-          <div className="max-w-6xl mx-auto px-6 flex flex-col items-center gap-3">
-            
-            <div className="flex justify-center scale-75 opacity-80 hover:opacity-100 transition-opacity duration-300">
-              <AnimatedSocialIcons isDarkMode={isDarkMode} />
-            </div>
-
-            <p className="text-[10px] md:text-xs text-gray-500 dark:text-gray-400 font-medium tracking-wider uppercase">
-              © 2026 Stayelli. All rights reserved. | Visual Strategist
-            </p>
-          </div>
-        </footer>
-        <Analytics />
-        <SpeedInsights />
-      </div>
-    </>
+      <Analytics />
+      <SpeedInsights />
+    </div>
   );
 }
 

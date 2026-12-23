@@ -1,51 +1,111 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/images/favicon.png" />
-    <link rel="preload" as="image" href="/images/stayelli_portrait.avif">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#09090B" />
+    <link rel="icon" type="image/png" href="/images/favicon.png" />
 
-    <title>Stayelli | Videographer & Visual Strategist</title>
-    <meta name="title" content="Stayelli | Cinematic Videographer & Visual Strategist">
-    <meta name="description" content="High-retention visual campaigns, commercial photography, and cinematic videography for premium brands in Manila, Calabarzon, and Hong Kong.">
-    <meta name="keywords" content="cinematic videographer, commercial video production, visual strategist, Manila videographer, Hong Kong videographer, brand photography, Stayelli">
-    <meta name="robots" content="index, follow">
-    <meta name="author" content="Stanley | Stayelli">
+    <!-- Editorial Typography: Inter Tight (Display), Inter (UI), IBM Plex Mono (Specs/Timecode) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Preconnect to YouTube poster & privacy-enhanced player origins (zero upfront JS cost) -->
+    <link rel="preconnect" href="https://i.ytimg.com" />
+    <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
+
+    <title>Stayelli — Video Production &amp; Post-Production Generalist</title>
+    <meta
+      name="title"
+      content="Stayelli — Video Production & Post-Production Generalist"
+    />
+    <meta
+      name="description"
+      content="Commercial video production, editing, DaVinci Resolve color grading, and post-production by Stanley Latonero (Stayelli). Available for brands and studios in Hong Kong, Manila, and remote."
+    />
+    <meta
+      name="keywords"
+      content="Stayelli, Stanley Latonero, video production, post-production generalist, DaVinci Resolve colorist, commercial videographer, Hong Kong video editor, Manila videographer, brand films"
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="author" content="Stanley Latonero | Stayelli" />
     <link rel="canonical" href="https://stayelli.com/" />
 
-    <meta property="og:title" content="Stayelli | Premium Visual Campaigns" />
-    <meta property="og:description" content="Engineered cinematography and strategic editing designed to capture attention and drive conversion." />
+    <!-- OpenGraph (JPG for broad LinkedIn, X, Slack, WhatsApp, and iMessage compatibility) -->
+    <meta
+      property="og:title"
+      content="Stayelli — Video Production & Post-Production"
+    />
+    <meta
+      property="og:description"
+      content="Commercial cinematography, editing, and DaVinci Resolve color grading for brands, agencies, and studios."
+    />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://stayelli.com/" />
-    <meta property="og:image" content="https://stayelli.com/og-preview.avif" />
-    <meta property="og:image:width" content="2528" />
-    <meta property="og:image:height" content="1208" />
+    <meta property="og:image" content="https://stayelli.com/og-preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
 
+    <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Stayelli | Premium Visual Campaigns" />
-    <meta name="twitter:description" content="Engineered cinematography and strategic editing designed to capture attention and drive conversion." />
-    <meta name="twitter:image" content="https://stayelli.com/og-preview.avif" />
+    <meta
+      name="twitter:title"
+      content="Stayelli — Video Production & Post-Production"
+    />
+    <meta
+      name="twitter:description"
+      content="Commercial cinematography, editing, and DaVinci Resolve color grading for brands, agencies, and studios."
+    />
+    <meta name="twitter:image" content="https://stayelli.com/og-preview.jpg" />
 
+    <!-- Structured Data: Person -->
     <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Person",
-      "name": "Stayelli",
-      "alternateName": "Stanley John Paul Latonero",
-      "jobTitle": "Cinematic Videographer & Visual Strategist",
-      "description": "High-retention visual campaigns, commercial photography, and cinematic videography for premium brands in Manila, Calabarzon, and Hong Kong.",
-      "url": "https://stayelli.com",
-      "sameAs": [
-        "https://www.instagram.com/stayelli/",
-        "https://twitter.com/stayelli",
-        "https://tiktok.com/@stayelli",
-        "https://www.linkedin.com/in/stanley-john-paul-latonero-126486240/"
-      ]
-    }
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Stayelli",
+        "alternateName": "Stanley John Paul Latonero",
+        "jobTitle": "Video Production & Post-Production Generalist",
+        "description": "Commercial video production, editing, DaVinci Resolve color grading, and post-production for brands and studios across Hong Kong and Manila.",
+        "url": "https://stayelli.com",
+        "image": "https://stayelli.com/images/stayelli_portrait_web.avif",
+        "knowsAbout": [
+          "Commercial Video Production",
+          "Video Editing",
+          "DaVinci Resolve Color Grading",
+          "Post-Production Compositing",
+          "Chroma Keying",
+          "Cinematography"
+        ],
+        "sameAs": [
+          "https://www.instagram.com/bystayelli/",
+          "https://twitter.com/stayelli",
+          "https://tiktok.com/@stayelli",
+          "https://www.linkedin.com/in/stanley-john-paul-latonero-126486240/"
+        ]
+      }
+    </script>
+
+    <!-- Structured Data: Static Featured VideoObject (uploadDate approx. year-start until exact YouTube date is swapped in) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoObject",
+        "name": "Claws by Tenshi",
+        "description": "Handheld shooting and color grading work using S-Log2 with an ITU-709 matrix on an 8-bit camera (Sony A6400).",
+        "thumbnailUrl": ["https://i.ytimg.com/vi/6ZqdL4Pbz6Q/maxresdefault.jpg"],
+        "uploadDate": "2025-01-01T00:00:00+08:00",
+        "embedUrl": "https://www.youtube-nocookie.com/embed/6ZqdL4Pbz6Q",
+        "contentUrl": "https://youtu.be/6ZqdL4Pbz6Q",
+        "url": "https://stayelli.com/?project=cinematic-reel-2024"
+      }
     </script>
   </head>
-  <body>
+  <body class="bg-[#09090B] text-[#F4F1EC] font-sans antialiased selection:bg-[#C8281D] selection:text-[#F4F1EC]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

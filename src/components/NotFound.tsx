@@ -1,53 +1,74 @@
 import React, { useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { LiquidBackground } from './LiquidBackground';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { SiteHeader } from './layout/SiteHeader';
+import { SiteFooter } from './layout/SiteFooter';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
 
-export const NotFound = () => {
-  // Forces the page to the top and locks in dark mode immediately
+export const NotFound: React.FC = () => {
+  useDocumentMeta({
+    title: '404 — No Signal | Stayelli',
+    description:
+      'The requested page or asset is offline, moved, or unavailable on this route.',
+    robots: 'noindex, nofollow',
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
     document.documentElement.classList.add('dark');
   }, []);
 
-  const glassStyle = {
-    background: 'rgba(18, 18, 18, 0.6)',
-    backdropFilter: 'blur(20px)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
-    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)'
-  };
-
   return (
-    <div className="min-h-dvh flex items-center justify-center relative py-20 px-6">
-      <LiquidBackground />
-      
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }} 
-        animate={{ opacity: 1, y: 0 }} 
-        className="p-10 md:p-14 rounded-3xl text-center max-w-lg mx-auto w-full relative overflow-hidden" 
-        style={glassStyle}
+    <div className="min-h-dvh bg-canvas text-ink relative flex flex-col">
+      <SiteHeader />
+
+      <main
+        id="main-content"
+        className="flex-1 flex items-center pt-28 pb-16 stayelli-tungsten-wash"
       >
-        {/* Subtle background glow behind the 404 */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 bg-orange-500/10 rounded-full blur-3xl -z-10"></div>
+        <div className="max-w-editorial mx-auto px-5 sm:px-8 lg:px-14 w-full">
+          <div className="max-w-2xl bg-surface border border-ink/15 rounded-frame p-8 sm:p-12 viewfinder-frame space-y-6">
+            <div className="flex items-center justify-between gap-4 text-spec text-ink-muted">
+              <span className="inline-flex items-center gap-2">
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-tally"
+                  aria-hidden="true"
+                />
+                <span>Error · 404</span>
+              </span>
+              <span>TC 00:00:00:00</span>
+            </div>
 
-        <AlertCircle className="w-12 h-12 text-zinc-500 mx-auto mb-6" />
-        
-        <h1 className="text-6xl md:text-7xl font-bold text-white mb-2 tracking-tighter">404</h1>
-        <h2 className="text-xl md:text-2xl font-semibold text-zinc-300 mb-6 tracking-tight">Asset Not Found.</h2>
-        
-        <p className="text-zinc-400 mb-10 leading-relaxed text-sm md:text-base">
-          The link you followed is broken, or this page has been moved. Let's get you back to the main timeline.
-        </p>
+            <h1 className="font-display text-5xl sm:text-6xl font-semibold tracking-[-0.04em] leading-none text-ink">
+              No Signal.
+            </h1>
 
-        <Link 
-          to="/" 
-          className="group flex items-center justify-center gap-2 w-full py-4 bg-white text-zinc-950 rounded-xl font-bold hover:bg-zinc-200 transition-colors shadow-lg"
-        >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-          Return to Portfolio
-        </Link>
-      </motion.div>
+            <p className="text-base text-ink-secondary leading-relaxed max-w-lg">
+              The page or asset you requested is offline, moved, or unavailable on this route.
+            </p>
+
+            <div className="pt-2 flex flex-wrap items-center gap-3">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 px-5 py-3 bg-tally hover:bg-ember text-ink text-spec font-medium rounded-control transition-colors duration-200"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Return Home</span>
+              </Link>
+
+              <a
+                href="/services"
+                className="inline-flex items-center gap-1.5 px-5 py-3 border border-ink/20 hover:border-ink/40 hover:bg-elevated text-ink text-spec font-medium rounded-control transition-colors duration-200"
+              >
+                <span>View Services</span>
+                <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </a>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <SiteFooter />
     </div>
   );
 };

@@ -4,54 +4,38 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
-      // MODIFIED: Added blob animations
-      animation: {
-        'spin-slow': 'spin 3s linear infinite',
-        'float-1': 'float-1 6s ease-in-out infinite',
-        'float-2': 'float-2 8s ease-in-out infinite',
-        'float-3': 'float-3 7s ease-in-out infinite',
-        'spin-3d': 'spin-3d 10s linear infinite',
-        'gradient': 'gradient-shift 3s ease infinite',
-        'pulse-glow': 'pulse-glow 2s ease-in-out infinite',
-        // ADD THESE:
-        'blob-1': 'blob-1 25s linear infinite',
-        'blob-2': 'blob-2 20s linear infinite',
-        'blob-3': 'blob-3 30s linear infinite',
+      colors: {
+        canvas: 'rgb(var(--rgb-canvas) / <alpha-value>)',
+        surface: 'rgb(var(--rgb-surface) / <alpha-value>)',
+        elevated: 'rgb(var(--rgb-elevated) / <alpha-value>)',
+        ink: {
+          DEFAULT: 'rgb(var(--rgb-ink) / <alpha-value>)',
+          secondary: 'rgb(var(--rgb-ink-secondary) / <alpha-value>)',
+          muted: 'rgb(var(--rgb-ink-muted) / <alpha-value>)',
+        },
+        tally: 'rgb(var(--rgb-tally) / <alpha-value>)',
+        ember: 'rgb(var(--rgb-ember) / <alpha-value>)',
+        live: 'rgb(var(--rgb-live) / <alpha-value>)',
       },
-      // MODIFIED: Added keyframes
-      keyframes: {
-        // ADD THESE:
-        'blob-1': {
-          '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
-          '25%': { transform: 'translate(40px, -60px) scale(1.1)' },
-          '50%': { transform: 'translate(0, 80px) scale(0.9)' },
-          '75%': { transform: 'translate(-50px, -30px) scale(1.05)' },
-        },
-        'blob-2': {
-          '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
-          '25%': { transform: 'translate(-30px, 50px) scale(1.1)' },
-          '50%': { transform: 'translate(-60px, -40px) scale(0.9)' },
-          '75%': { transform: 'translate(20px, 20px) scale(1.05)' },
-        },
-        'blob-3': {
-          '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
-          '25%': { transform: 'translate(30px, -40px) scale(1.1)' },
-          '50%': { transform: 'translate(0, 60px) scale(0.9)' },
-          '75%': { transform: 'translate(-40px, -20px) scale(1.05)' },
-        },
+      fontFamily: {
+        display: ['"Inter Tight"', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
-      backdropBlur: {
-        '2xl': '40px',
+      borderRadius: {
+        frame: '2px',
+        control: '4px',
+      },
+      transitionTimingFunction: {
+        cinema: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+      maxWidth: {
+        editorial: '1440px',
       },
       boxShadow: {
-        '3d': '0 35px 60px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.05)',
-        'glow': '0 0 20px rgba(59, 130, 246, 0.4)',
-        'glow-lg': '0 0 40px rgba(59, 130, 246, 0.6)',
+        panel: '0 24px 48px -24px rgba(0, 0, 0, 0.85)',
+        tally: '0 0 0 1px rgba(240, 90, 40, 0.35), 0 12px 32px -12px rgba(200, 40, 29, 0.45)',
       },
-      perspective: {
-        '1000': '1000px',
-        '2000': '2000px',
-      }
     },
   },
   plugins: [],

@@ -1,11 +1,56 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ArrowLeft, CheckCircle, X, Mail, Phone } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Mail,
+  Phone,
+  X,
+} from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { LiquidBackground } from './LiquidBackground';
+import { SiteHeader } from './layout/SiteHeader';
+import { SiteFooter } from './layout/SiteFooter';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
 
-export const DiscoveryForm = () => {
-  // Forces the page to the top and locks in dark mode immediately
+const STEPS = [
+  { number: 1, code: '01', label: 'Brand Foundation' },
+  { number: 2, code: '02', label: 'Strategic Objectives' },
+  { number: 3, code: '03', label: 'Creative Direction' },
+  { number: 4, code: '04', label: 'Specs & Logistics' },
+  { number: 5, code: '05', label: 'Budget & Wrap Up' },
+];
+
+const ASPECT_RATIO_OPTIONS = [
+  '9:16 (TikTok/Reels)',
+  '16:9 (YouTube/Web)',
+  '4:5 (IG Feed)',
+];
+
+const TIER_MAP: Record<'hk' | 'ph', Record<string, string>> = {
+  hk: {
+    social: 'Tier 1: HK$3,500',
+    'brand-story': 'Tier 2: HK$7,500',
+    'full-campaign': 'Tier 3: HK$12,500+',
+  },
+  ph: {
+    social: 'Tier 1: ₱10,000',
+    'brand-story': 'Tier 2: ₱15,000',
+    'full-campaign': 'Tier 3: ₱22,000',
+  },
+};
+
+const REVEAL_EASE = [0.22, 1, 0.36, 1] as const;
+
+export const DiscoveryForm: React.FC = () => {
+  useDocumentMeta({
+    title: 'Start a Project — Stayelli',
+    description:
+      'Submit a video production, editing, or color grading project brief to Stanley Latonero (Stayelli). Available in Hong Kong, Manila, and remote.',
+    canonicalUrl: 'https://stayelli.com/start',
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
     document.documentElement.classList.add('dark');
@@ -13,310 +58,892 @@ export const DiscoveryForm = () => {
 
   const [searchParams] = useSearchParams();
   const isHK = searchParams.get('region') === 'hk';
+  const regionKey: 'hk' | 'ph' = isHK ? 'hk' : 'ph';
+  const tierParam = searchParams.get('tier') ?? '';
+  const preselectedTier = TIER_MAP[regionKey][tierParam] ?? '';
 
   const [step, setStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // Form State mapping to your PDF
   const [formData, setFormData] = useState({
-    brandName: '', stakeholder: '', email: '', website: '', brandValues: '',
-    primaryGoal: '', targetAudience: '', keyMessage: '', desiredAction: '',
-    visualTone: '', referenceLinks: '', audioReqs: '', graphicNeeds: '',
-    primaryPlatform: '', aspectRatios: [] as string[], deliverables: '', rawFootage: '',
-    shootDates: '', locations: '', talent: '', props: '',
-    budgetRange: ''
+    brandName: '',
+    stakeholder: '',
+    email: '',
+    website: '',
+    brandValues: '',
+    primaryGoal: '',
+    targetAudience: '',
+    keyMessage: '',
+    desiredAction: '',
+    visualTone: '',
+    referenceLinks: '',
+    audioReqs: '',
+    graphicNeeds: '',
+    primaryPlatform: '',
+    aspectRatios: [] as string[],
+    deliverables: '',
+    rawFootage: '',
+    shootDates: '',
+    locations: '',
+    talent: '',
+    props: '',
+    budgetRange: preselectedTier,
+    additionalNotes: '',
   });
 
-  const updateForm = (field: string, value: any) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  useEffect(() => {
+    if (preselectedTier) {
+      setFormData((prev) => ({ ...prev, budgetRange: preselectedTier }));
+    }
+  }, [preselectedTier]);
+
+  const updateForm = (field: keyof typeof formData, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleCheckbox = (ratio: string) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       aspectRatios: prev.aspectRatios.includes(ratio)
-        ? prev.aspectRatios.filter(r => r !== ratio)
-        : [...prev.aspectRatios, ratio]
+        ? prev.aspectRatios.filter((r) => r !== ratio)
+        : [...prev.aspectRatios, ratio],
     }));
   };
 
-  const nextStep = () => setStep(prev => Math.min(prev + 1, 5));
-  const prevStep = () => setStep(prev => Math.max(prev - 1, 1));
+  const nextStep = () => {
+    setSubmitError(null);
+    setStep((prev) => Math.min(prev + 1, 5));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const prevStep = () => {
+    setSubmitError(null);
+    setStep((prev) => Math.max(prev - 1, 1));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSubmitError(null);
+
+    const endpoint = import.meta.env.VITE_FORMSPREE_ENDPOINT;
+    if (!endpoint) {
+      setSubmitError(
+        'Form endpoint is currently unconfigured. Please email stayelli.multimedia@gmail.com directly.'
+      );
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(import.meta.env.VITE_FORMSPREE_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData)
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
       });
 
       if (response.ok) {
         setIsSuccess(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
-        alert("Something went wrong. Please try again.");
+        setSubmitError(
+          'Submission failed. Please try again or email stayelli.multimedia@gmail.com directly.'
+        );
       }
-    } catch (error) {
-      alert("Network error. Please try again.");
+    } catch {
+      setSubmitError(
+        'Network error while sending the brief. Please check your connection and try again.'
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const glassStyle = {
-    background: 'rgba(18, 18, 18, 0.6)',
-    backdropFilter: 'blur(20px)',
-    border: '1px solid rgba(255, 255, 255, 0.1)',
-    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)'
-  };
-
-  const inputClass = "w-full p-4 bg-gray-800/50 border border-gray-600 rounded-xl text-white focus:outline-none focus:border-blue-500 transition-colors";
-  const labelClass = "block text-sm font-medium text-gray-300 mb-2";
+  const inputClass =
+    'w-full px-4 py-3.5 bg-canvas border border-ink/15 rounded-control text-sm sm:text-base text-ink placeholder:text-ink-muted/70 focus:outline-none focus:border-ember transition-colors duration-200';
+  const labelClass = 'block text-spec text-ink-secondary mb-2';
 
   if (isSuccess) {
     return (
-      <div className="min-h-dvh flex items-center justify-center relative py-20">
-        <LiquidBackground />
-        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="p-8 md:p-10 rounded-3xl text-center max-w-lg mx-6 w-full" style={glassStyle}>
-          <CheckCircle className="w-20 h-20 text-green-500 mx-auto mb-6" />
-          <h2 className="text-3xl font-bold text-white mb-4">Brief Received.</h2>
-          
-          <p className="text-gray-300 mb-8 leading-relaxed">
-            Thank you for outlining your vision. I'll review these details against my production schedule and get back to you within 24-48 hours.
-          </p>
+      <div className="min-h-dvh bg-canvas text-ink relative">
+        <SiteHeader />
 
-          {/* Urgent Inquiries Block */}
-          <div className="bg-gray-900/50 rounded-2xl p-6 mb-8 border border-gray-700/50 backdrop-blur-sm">
-            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Need Immediate Assistance?</h3>
-            <div className="space-y-4 text-left">
-              <a href="mailto:stayelli.multimedia@gmail.com" className="flex items-center gap-4 text-gray-300 hover:text-white transition-colors group">
-                <div className="p-2 bg-blue-500/10 rounded-lg group-hover:bg-blue-500/20 transition-colors">
-                  <Mail className="w-5 h-5 text-blue-400" />
-                </div>
-                <span className="text-sm font-medium">stayelli.multimedia@gmail.com</span>
-              </a>
-              
-              <div className="flex items-center gap-4 text-gray-300 group">
-                <div className="p-2 bg-green-500/10 rounded-lg group-hover:bg-green-500/20 transition-colors">
-                  <Phone className="w-5 h-5 text-green-400" />
-                </div>
-                <div className="flex flex-col text-sm font-medium gap-1">
-                  <a href="tel:+639959702451" className="hover:text-white transition-colors">+63 995-970-2451 (PH)</a>
-                  <a href="tel:+85291599816" className="hover:text-white transition-colors">+852 9159-9816 (HK)</a>
+        <main
+          id="main-content"
+          className="pt-28 pb-20 sm:pt-36 stayelli-tungsten-wash"
+        >
+          <div className="max-w-editorial mx-auto px-5 sm:px-8 lg:px-14">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: REVEAL_EASE }}
+              className="max-w-xl bg-surface border border-ink/15 rounded-frame p-8 sm:p-10 viewfinder-frame"
+            >
+              <div className="inline-flex items-center gap-2 text-spec text-live mb-6">
+                <span className="w-1.5 h-1.5 rounded-full bg-live" aria-hidden="true" />
+                <span>Brief Logged</span>
+              </div>
+
+              <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-ink mb-4">
+                Brief Received.
+              </h1>
+
+              <p className="text-sm sm:text-base text-ink-secondary leading-relaxed mb-8">
+                Thank you for sharing the scope. I will review these details against my production schedule and respond within 24–48 hours.
+              </p>
+
+              <div className="border-y border-ink/10 py-6 mb-8 space-y-4">
+                <p className="text-spec text-ink-muted">Direct Contact</p>
+                <a
+                  href="mailto:stayelli.multimedia@gmail.com"
+                  className="flex items-center gap-3 text-sm text-ink-secondary hover:text-ink transition-colors"
+                >
+                  <Mail className="w-4 h-4 text-ember shrink-0" strokeWidth={1.75} />
+                  <span className="font-mono break-all">
+                    stayelli.multimedia@gmail.com
+                  </span>
+                </a>
+                <div className="flex items-start gap-3 text-sm text-ink-secondary">
+                  <Phone
+                    className="w-4 h-4 text-ember shrink-0 mt-0.5"
+                    strokeWidth={1.75}
+                  />
+                  <div className="flex flex-col gap-1 font-mono tabular-nums">
+                    <a
+                      href="tel:+85291599816"
+                      className="hover:text-ink transition-colors"
+                    >
+                      HK · +852 9159-9816
+                    </a>
+                    <a
+                      href="tel:+639959702451"
+                      className="hover:text-ink transition-colors"
+                    >
+                      PH · +63 995-970-2451
+                    </a>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
 
-          <Link to="/" className="w-full py-4 bg-white text-gray-900 rounded-full font-bold hover:bg-gray-200 transition-colors inline-block shadow-lg">
-            Return to Portfolio
-          </Link>
-        </motion.div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-2 px-5 py-3 bg-tally hover:bg-ember text-ink text-spec font-medium rounded-control transition-colors duration-200"
+                >
+                  <span>Return to Portfolio</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                </Link>
+              </div>
+            </motion.div>
+          </div>
+        </main>
+
+        <SiteFooter />
       </div>
     );
   }
 
   return (
-    <div className="min-h-dvh py-20 px-6 relative flex justify-center items-center">
-      <LiquidBackground />
-      
-      <div className="w-full max-w-3xl relative z-10">
-        <Link to="/" className="absolute -top-12 left-0 text-gray-400 hover:text-white flex items-center gap-2 transition-colors">
-          <X className="w-5 h-5" /> Cancel
-        </Link>
+    <div className="min-h-dvh bg-canvas text-ink relative">
+      <SiteHeader />
 
-        {/* Progress Bar */}
-        <div className="flex gap-2 mb-8">
-          {[1, 2, 3, 4, 5].map(i => (
-            <div key={i} className={`h-2 flex-1 rounded-full transition-all duration-500 ${step >= i ? 'bg-blue-500' : 'bg-gray-700'}`} />
-          ))}
-        </div>
+      <main
+        id="main-content"
+        className="pt-28 pb-16 sm:pt-32 lg:pt-36 stayelli-tungsten-wash"
+      >
+        <div className="max-w-editorial mx-auto px-5 sm:px-8 lg:px-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            {/* === LEFT CALL-SHEET RAIL === */}
+            <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-8">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="inline-flex items-center gap-2 text-spec text-ink-muted">
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-tally"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {isHK ? 'Brief · Hong Kong (HKD)' : 'Brief · Philippines (PHP)'}
+                    </span>
+                  </span>
 
-        <motion.div className="p-8 md:p-12 rounded-3xl" style={glassStyle}>
-          <form onSubmit={step === 5 ? handleSubmit : (e) => { e.preventDefault(); nextStep(); }}>
-            <AnimatePresence mode="wait">
-              
-              {/* STEP 1: Foundation */}
-              {step === 1 && (
-                <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                  <h2 className="text-3xl font-bold text-white mb-6">1. Brand Foundation</h2>
-                  <div className="space-y-6">
-                    <div>
-                      <label className={labelClass}>Company/Brand Name</label>
-                      <input required type="text" className={inputClass} value={formData.brandName} onChange={e => updateForm('brandName', e.target.value)} />
-                    </div>
-                    <div>
-                      <label className={labelClass}>Primary Stakeholder & Role (Final decision maker)</label>
-                      <input required type="text" className={inputClass} value={formData.stakeholder} onChange={e => updateForm('stakeholder', e.target.value)} />
-                    </div>
-                    <div>
-                      <label className={labelClass}>Email Address</label>
-                      <input required type="email" className={inputClass} value={formData.email} onChange={e => updateForm('email', e.target.value)} />
-                    </div>
-                    <div>
-                      <label className={labelClass}>Website & Social Handles</label>
-                      <input type="text" className={inputClass} value={formData.website} onChange={e => updateForm('website', e.target.value)} />
-                    </div>
-                    <div>
-                      <label className={labelClass}>Core Brand Values (3 words describing your identity)</label>
-                      <input type="text" placeholder="e.g., Luxury, Gritty, Minimalist" className={inputClass} value={formData.brandValues} onChange={e => updateForm('brandValues', e.target.value)} />
-                    </div>
-                  </div>
-                </motion.div>
-              )}
+                  <Link
+                    to="/"
+                    className="inline-flex items-center gap-1 text-spec text-ink-muted hover:text-ink transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>Exit</span>
+                  </Link>
+                </div>
 
-              {/* STEP 2: Objectives */}
-              {step === 2 && (
-                <motion.div key="step2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                  <h2 className="text-3xl font-bold text-white mb-6">2. Strategic Objectives</h2>
-                  <div className="space-y-6">
-                    <div>
-                      <label className={labelClass}>Primary Goal</label>
-                      <select required className={inputClass} value={formData.primaryGoal} onChange={e => updateForm('primaryGoal', e.target.value)}>
-                        <option value="">Select a goal...</option>
-                        <option value="Brand Awareness">Brand Awareness</option>
-                        <option value="Direct Sales">Direct Sales</option>
-                        <option value="Educational/Tutorial">Educational/Tutorial</option>
-                        <option value="Event Recap">Event Recap</option>
-                        <option value="Other">Other</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className={labelClass}>Target Audience Profile (Age, interests, pain points)</label>
-                      <textarea required className={`${inputClass} min-h-[100px]`} value={formData.targetAudience} onChange={e => updateForm('targetAudience', e.target.value)} />
-                    </div>
-                    <div>
-                      <label className={labelClass}>Key Message (One thing they must remember)</label>
-                      <input required type="text" className={inputClass} value={formData.keyMessage} onChange={e => updateForm('keyMessage', e.target.value)} />
-                    </div>
-                    <div>
-                      <label className={labelClass}>Desired Action (e.g., Book a consultation)</label>
-                      <input type="text" className={inputClass} value={formData.desiredAction} onChange={e => updateForm('desiredAction', e.target.value)} />
-                    </div>
-                  </div>
-                </motion.div>
-              )}
+                <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-[1.04] text-ink">
+                  Start a Project
+                </h1>
 
-              {/* STEP 3: Creative Direction */}
-              {step === 3 && (
-                <motion.div key="step3" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                  <h2 className="text-3xl font-bold text-white mb-6">3. Creative Direction</h2>
-                  <div className="space-y-6">
-                    <div>
-                      <label className={labelClass}>Visual Tone (e.g., Cinematic, Fast-Cuts, Handheld)</label>
-                      <input required type="text" className={inputClass} value={formData.visualTone} onChange={e => updateForm('visualTone', e.target.value)} />
-                    </div>
-                    <div>
-                      <label className={labelClass}>Reference Links (2-3 videos matching your desired look)</label>
-                      <textarea className={`${inputClass} min-h-[100px]`} value={formData.referenceLinks} onChange={e => updateForm('referenceLinks', e.target.value)} />
-                    </div>
-                    <div>
-                      <label className={labelClass}>Audio Requirements</label>
-                      <select required className={inputClass} value={formData.audioReqs} onChange={e => updateForm('audioReqs', e.target.value)}>
-                        <option value="">Select requirement...</option>
-                        <option value="Voiceover">Voiceover</option>
-                        <option value="On-camera interviews">On-camera interviews</option>
-                        <option value="Music-only">Music-only</option>
-                        <option value="Mixed">Mixed</option>
-                      </select>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
+                <p className="text-sm text-ink-secondary leading-relaxed">
+                  Five quick sections so I can check availability, plan scope, and respond with an accurate production estimate.
+                </p>
 
-              {/* STEP 4: Technical & Logistics */}
-              {step === 4 && (
-                <motion.div key="step4" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                  <h2 className="text-3xl font-bold text-white mb-6">4. Specs & Logistics</h2>
-                  <div className="space-y-6">
-                    <div>
-                      <label className={labelClass}>Required Aspect Ratios</label>
-                      <div className="flex gap-4">
-                        {['9:16 (TikTok/Reels)', '16:9 (YouTube/Web)', '4:5 (IG Feed)'].map(ratio => (
-                          <label key={ratio} className="flex items-center gap-2 text-white cursor-pointer">
-                            <input type="checkbox" checked={formData.aspectRatios.includes(ratio)} onChange={() => handleCheckbox(ratio)} className="w-5 h-5 rounded accent-blue-500" />
-                            <span className="text-sm">{ratio}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label className={labelClass}>Deliverable List (e.g., 1x 60s Brand Film + 3x 15s Hooks)</label>
-                      <textarea required className={`${inputClass} min-h-[80px]`} value={formData.deliverables} onChange={e => updateForm('deliverables', e.target.value)} />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className={labelClass}>Proposed Shoot Date(s)</label>
-                        <input type="text" className={inputClass} value={formData.shootDates} onChange={e => updateForm('shootDates', e.target.value)} />
-                      </div>
-                      <div>
-                        <label className={labelClass}>Locations (Scout needed?)</label>
-                        <input type="text" className={inputClass} value={formData.locations} onChange={e => updateForm('locations', e.target.value)} />
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
+                {preselectedTier && (
+                  <p className="inline-block px-2.5 py-1 border border-tally/40 bg-tally/10 rounded-frame text-spec text-ink">
+                    Pre-selected · {preselectedTier}
+                  </p>
+                )}
+              </div>
 
-              {/* STEP 5: Budget & Submit */}
-              {step === 5 && (
-                <motion.div key="step5" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
-                  <h2 className="text-3xl font-bold text-white mb-6">5. Budget & Wrap Up</h2>
-                  <div className="space-y-6">
-                    <div>
-                      <label className={labelClass}>Project Budget Tier</label>
-                      <select required className={inputClass} value={formData.budgetRange} onChange={e => updateForm('budgetRange', e.target.value)}>
-                        <option value="">Select a tier...</option>
-                        {isHK ? (
-                          <>
-                            <option value="Tier 1: HK$3,500 ">Tier 1: HK$3,500 </option>
-                            <option value="Tier 2: HK$7,500">Tier 2: HK$7,500</option>
-                            <option value="Tier 3: HK$12,500+">Tier 3: HK$12,500</option>
-                          </>
-                        ) : (
-                          <>
-                            <option value="Tier 1: ₱10,000">Tier 1: ₱10,000</option>
-                            <option value="Tier 2: ₱15,000">Tier 2: ₱15,000</option>
-                            <option value="Tier 3: ₱22,000">Tier 3: ₱22,000</option>
-                          </>
+              {/* Desktop Vertical Step Tracker */}
+              <ol
+                aria-label="Brief progress"
+                className="hidden lg:block divide-y divide-ink/10 border-y border-ink/10"
+              >
+                {STEPS.map((item) => {
+                  const isActive = step === item.number;
+                  const isCompleted = step > item.number;
+                  return (
+                    <li
+                      key={item.code}
+                      className={`py-3.5 flex items-center justify-between gap-3 pl-3 border-l-2 transition-colors duration-200 ${
+                        isActive
+                          ? 'border-l-tally text-ink'
+                          : isCompleted
+                            ? 'border-l-ink/30 text-ink-secondary'
+                            : 'border-l-transparent text-ink-muted'
+                      }`}
+                    >
+                      <span className="flex items-center gap-3">
+                        <span className="text-spec">{item.code}</span>
+                        <span className="text-sm font-medium">{item.label}</span>
+                      </span>
+                      {isCompleted && (
+                        <Check
+                          className="w-3.5 h-3.5 text-ember shrink-0"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+
+              {/* Mobile Compact Step Bar */}
+              <div className="lg:hidden space-y-2.5">
+                <div className="flex items-center justify-between text-spec text-ink-muted">
+                  <span className="text-ink">
+                    {STEPS[step - 1].code} / {STEPS[step - 1].label}
+                  </span>
+                  <span>Step {step} of 5</span>
+                </div>
+                <div className="flex gap-1.5" aria-hidden="true">
+                  {STEPS.map((item) => (
+                    <div
+                      key={item.code}
+                      className={`h-[2px] flex-1 transition-colors duration-300 ${
+                        step >= item.number ? 'bg-tally' : 'bg-ink/15'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Direct Line */}
+              <div className="hidden lg:block pt-2 space-y-2 text-spec text-ink-muted">
+                <p>Prefer email directly?</p>
+                <a
+                  href="mailto:stayelli.multimedia@gmail.com"
+                  className="block font-mono text-xs text-ink-secondary hover:text-ink transition-colors lowercase tracking-normal"
+                >
+                  stayelli.multimedia@gmail.com
+                </a>
+              </div>
+            </aside>
+
+            {/* === RIGHT BRIEF PANEL === */}
+            <div className="lg:col-span-8">
+              <div className="bg-surface border border-ink/12 rounded-frame p-6 sm:p-10">
+                <form
+                  onSubmit={
+                    step === 5
+                      ? handleSubmit
+                      : (event) => {
+                          event.preventDefault();
+                          nextStep();
+                        }
+                  }
+                >
+                  <AnimatePresence mode="wait">
+                    {/* STEP 1: Foundation */}
+                    {step === 1 && (
+                      <motion.div
+                        key="step1"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.22, ease: REVEAL_EASE }}
+                        className="space-y-6"
+                      >
+                        <div className="pb-5 border-b border-ink/10 space-y-1.5">
+                          <p className="text-spec text-tally">01 / 05</p>
+                          <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-ink">
+                            Brand Foundation
+                          </h2>
+                        </div>
+
+                        <div className="space-y-5">
+                          <div>
+                            <label htmlFor="brandName" className={labelClass}>
+                              Company / Brand Name
+                            </label>
+                            <input
+                              id="brandName"
+                              required
+                              type="text"
+                              className={inputClass}
+                              value={formData.brandName}
+                              onChange={(e) => updateForm('brandName', e.target.value)}
+                            />
+                          </div>
+
+                          <div>
+                            <label htmlFor="stakeholder" className={labelClass}>
+                              Primary Stakeholder &amp; Role (Final decision maker)
+                            </label>
+                            <input
+                              id="stakeholder"
+                              required
+                              type="text"
+                              className={inputClass}
+                              value={formData.stakeholder}
+                              onChange={(e) =>
+                                updateForm('stakeholder', e.target.value)
+                              }
+                            />
+                          </div>
+
+                          <div>
+                            <label htmlFor="email" className={labelClass}>
+                              Email Address
+                            </label>
+                            <input
+                              id="email"
+                              required
+                              type="email"
+                              className={inputClass}
+                              value={formData.email}
+                              onChange={(e) => updateForm('email', e.target.value)}
+                            />
+                          </div>
+
+                          <div>
+                            <label htmlFor="website" className={labelClass}>
+                              Website &amp; Social Handles
+                            </label>
+                            <input
+                              id="website"
+                              type="text"
+                              placeholder="https://..."
+                              className={inputClass}
+                              value={formData.website}
+                              onChange={(e) => updateForm('website', e.target.value)}
+                            />
+                          </div>
+
+                          <div>
+                            <label htmlFor="brandValues" className={labelClass}>
+                              Core Brand Values (3 words describing your identity)
+                            </label>
+                            <input
+                              id="brandValues"
+                              type="text"
+                              placeholder="e.g., Restrained, Technical, Warm"
+                              className={inputClass}
+                              value={formData.brandValues}
+                              onChange={(e) =>
+                                updateForm('brandValues', e.target.value)
+                              }
+                            />
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {/* STEP 2: Objectives */}
+                    {step === 2 && (
+                      <motion.div
+                        key="step2"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.22, ease: REVEAL_EASE }}
+                        className="space-y-6"
+                      >
+                        <div className="pb-5 border-b border-ink/10 space-y-1.5">
+                          <p className="text-spec text-tally">02 / 05</p>
+                          <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-ink">
+                            Strategic Objectives
+                          </h2>
+                        </div>
+
+                        <div className="space-y-5">
+                          <div>
+                            <label htmlFor="primaryGoal" className={labelClass}>
+                              Primary Goal
+                            </label>
+                            <select
+                              id="primaryGoal"
+                              required
+                              className={inputClass}
+                              value={formData.primaryGoal}
+                              onChange={(e) =>
+                                updateForm('primaryGoal', e.target.value)
+                              }
+                            >
+                              <option value="" className="bg-elevated text-ink-muted">
+                                Select a goal...
+                              </option>
+                              <option
+                                value="Brand Awareness"
+                                className="bg-elevated text-ink"
+                              >
+                                Brand Awareness
+                              </option>
+                              <option
+                                value="Direct Sales"
+                                className="bg-elevated text-ink"
+                              >
+                                Direct Sales
+                              </option>
+                              <option
+                                value="Educational/Tutorial"
+                                className="bg-elevated text-ink"
+                              >
+                                Educational / Tutorial
+                              </option>
+                              <option
+                                value="Event Recap"
+                                className="bg-elevated text-ink"
+                              >
+                                Event Recap
+                              </option>
+                              <option value="Other" className="bg-elevated text-ink">
+                                Other
+                              </option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label htmlFor="targetAudience" className={labelClass}>
+                              Target Audience Profile (Age, interests, pain points)
+                            </label>
+                            <textarea
+                              id="targetAudience"
+                              required
+                              className={`${inputClass} min-h-[110px] resize-y`}
+                              value={formData.targetAudience}
+                              onChange={(e) =>
+                                updateForm('targetAudience', e.target.value)
+                              }
+                            />
+                          </div>
+
+                          <div>
+                            <label htmlFor="keyMessage" className={labelClass}>
+                              Key Message (One thing viewers should remember)
+                            </label>
+                            <input
+                              id="keyMessage"
+                              required
+                              type="text"
+                              className={inputClass}
+                              value={formData.keyMessage}
+                              onChange={(e) =>
+                                updateForm('keyMessage', e.target.value)
+                              }
+                            />
+                          </div>
+
+                          <div>
+                            <label htmlFor="desiredAction" className={labelClass}>
+                              Desired Action (e.g., Visit site, book a call)
+                            </label>
+                            <input
+                              id="desiredAction"
+                              type="text"
+                              className={inputClass}
+                              value={formData.desiredAction}
+                              onChange={(e) =>
+                                updateForm('desiredAction', e.target.value)
+                              }
+                            />
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {/* STEP 3: Creative Direction */}
+                    {step === 3 && (
+                      <motion.div
+                        key="step3"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.22, ease: REVEAL_EASE }}
+                        className="space-y-6"
+                      >
+                        <div className="pb-5 border-b border-ink/10 space-y-1.5">
+                          <p className="text-spec text-tally">03 / 05</p>
+                          <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-ink">
+                            Creative Direction
+                          </h2>
+                        </div>
+
+                        <div className="space-y-5">
+                          <div>
+                            <label htmlFor="visualTone" className={labelClass}>
+                              Visual Tone (e.g., Moody, Fast-Cuts, Handheld, Clean)
+                            </label>
+                            <input
+                              id="visualTone"
+                              required
+                              type="text"
+                              className={inputClass}
+                              value={formData.visualTone}
+                              onChange={(e) =>
+                                updateForm('visualTone', e.target.value)
+                              }
+                            />
+                          </div>
+
+                          <div>
+                            <label htmlFor="referenceLinks" className={labelClass}>
+                              Reference Links (2–3 videos matching your target look)
+                            </label>
+                            <textarea
+                              id="referenceLinks"
+                              className={`${inputClass} min-h-[110px] resize-y`}
+                              placeholder="Paste YouTube, Vimeo, or Instagram URLs..."
+                              value={formData.referenceLinks}
+                              onChange={(e) =>
+                                updateForm('referenceLinks', e.target.value)
+                              }
+                            />
+                          </div>
+
+                          <div>
+                            <label htmlFor="audioReqs" className={labelClass}>
+                              Audio Requirements
+                            </label>
+                            <select
+                              id="audioReqs"
+                              required
+                              className={inputClass}
+                              value={formData.audioReqs}
+                              onChange={(e) =>
+                                updateForm('audioReqs', e.target.value)
+                              }
+                            >
+                              <option value="" className="bg-elevated text-ink-muted">
+                                Select requirement...
+                              </option>
+                              <option
+                                value="Voiceover"
+                                className="bg-elevated text-ink"
+                              >
+                                Voiceover
+                              </option>
+                              <option
+                                value="On-camera interviews"
+                                className="bg-elevated text-ink"
+                              >
+                                On-camera interviews
+                              </option>
+                              <option
+                                value="Music-only"
+                                className="bg-elevated text-ink"
+                              >
+                                Music-only
+                              </option>
+                              <option value="Mixed" className="bg-elevated text-ink">
+                                Mixed
+                              </option>
+                            </select>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {/* STEP 4: Technical & Logistics */}
+                    {step === 4 && (
+                      <motion.div
+                        key="step4"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.22, ease: REVEAL_EASE }}
+                        className="space-y-6"
+                      >
+                        <div className="pb-5 border-b border-ink/10 space-y-1.5">
+                          <p className="text-spec text-tally">04 / 05</p>
+                          <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-ink">
+                            Specs &amp; Logistics
+                          </h2>
+                        </div>
+
+                        <div className="space-y-5">
+                          <fieldset>
+                            <legend className={labelClass}>
+                              Required Aspect Ratios
+                            </legend>
+                            <div className="flex flex-wrap gap-2.5 pt-1">
+                              {ASPECT_RATIO_OPTIONS.map((ratio) => {
+                                const checked = formData.aspectRatios.includes(ratio);
+                                return (
+                                  <label key={ratio} className="cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      checked={checked}
+                                      onChange={() => handleCheckbox(ratio)}
+                                      className="peer sr-only"
+                                    />
+                                    <span
+                                      className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-control border text-xs font-mono transition-colors duration-200 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ember peer-focus-visible:outline-offset-2 ${
+                                        checked
+                                          ? 'border-tally bg-tally/15 text-ink'
+                                          : 'border-ink/15 bg-canvas text-ink-secondary hover:border-ink/35 hover:text-ink'
+                                      }`}
+                                    >
+                                      <span
+                                        className={`w-3.5 h-3.5 rounded-[2px] border inline-flex items-center justify-center shrink-0 ${
+                                          checked
+                                            ? 'border-tally bg-tally text-ink'
+                                            : 'border-ink/30'
+                                        }`}
+                                        aria-hidden="true"
+                                      >
+                                        {checked && (
+                                          <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                                        )}
+                                      </span>
+                                      <span>{ratio}</span>
+                                    </span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          </fieldset>
+
+                          <div>
+                            <label htmlFor="deliverables" className={labelClass}>
+                              Deliverable List (e.g., 1x 60s Brand Film + 3x 15s Cut-downs)
+                            </label>
+                            <textarea
+                              id="deliverables"
+                              required
+                              className={`${inputClass} min-h-[96px] resize-y`}
+                              value={formData.deliverables}
+                              onChange={(e) =>
+                                updateForm('deliverables', e.target.value)
+                              }
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                              <label htmlFor="shootDates" className={labelClass}>
+                                Proposed Shoot Date(s)
+                              </label>
+                              <input
+                                id="shootDates"
+                                type="text"
+                                placeholder="e.g., Late March / Flexible"
+                                className={inputClass}
+                                value={formData.shootDates}
+                                onChange={(e) =>
+                                  updateForm('shootDates', e.target.value)
+                                }
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor="locations" className={labelClass}>
+                                Locations (Scout needed?)
+                              </label>
+                              <input
+                                id="locations"
+                                type="text"
+                                placeholder="City, venue, or remote edit"
+                                className={inputClass}
+                                value={formData.locations}
+                                onChange={(e) =>
+                                  updateForm('locations', e.target.value)
+                                }
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {/* STEP 5: Budget & Submit */}
+                    {step === 5 && (
+                      <motion.div
+                        key="step5"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.22, ease: REVEAL_EASE }}
+                        className="space-y-6"
+                      >
+                        <div className="pb-5 border-b border-ink/10 space-y-1.5">
+                          <p className="text-spec text-tally">05 / 05</p>
+                          <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-ink">
+                            Budget &amp; Wrap Up
+                          </h2>
+                        </div>
+
+                        <div className="space-y-5">
+                          <div>
+                            <label htmlFor="budgetRange" className={labelClass}>
+                              Project Budget Tier
+                            </label>
+                            <select
+                              id="budgetRange"
+                              required
+                              className={inputClass}
+                              value={formData.budgetRange}
+                              onChange={(e) =>
+                                updateForm('budgetRange', e.target.value)
+                              }
+                            >
+                              <option value="" className="bg-elevated text-ink-muted">
+                                Select a tier...
+                              </option>
+                              {isHK ? (
+                                <>
+                                  <option
+                                    value="Tier 1: HK$3,500"
+                                    className="bg-elevated text-ink"
+                                  >
+                                    Tier 1: HK$3,500
+                                  </option>
+                                  <option
+                                    value="Tier 2: HK$7,500"
+                                    className="bg-elevated text-ink"
+                                  >
+                                    Tier 2: HK$7,500
+                                  </option>
+                                  <option
+                                    value="Tier 3: HK$12,500+"
+                                    className="bg-elevated text-ink"
+                                  >
+                                    Tier 3: HK$12,500+
+                                  </option>
+                                </>
+                              ) : (
+                                <>
+                                  <option
+                                    value="Tier 1: ₱10,000"
+                                    className="bg-elevated text-ink"
+                                  >
+                                    Tier 1: ₱10,000
+                                  </option>
+                                  <option
+                                    value="Tier 2: ₱15,000"
+                                    className="bg-elevated text-ink"
+                                  >
+                                    Tier 2: ₱15,000
+                                  </option>
+                                  <option
+                                    value="Tier 3: ₱22,000"
+                                    className="bg-elevated text-ink"
+                                  >
+                                    Tier 3: ₱22,000
+                                  </option>
+                                </>
+                              )}
+                            </select>
+                            <p className="text-xs text-ink-muted mt-2 leading-relaxed">
+                              Selecting a tier helps me align production scope, kit, and deliverables with your timeline and resources.
+                            </p>
+                          </div>
+
+                          <div>
+                            <label htmlFor="additionalNotes" className={labelClass}>
+                              Any other details or questions?
+                            </label>
+                            <textarea
+                              id="additionalNotes"
+                              className={`${inputClass} min-h-[120px] resize-y`}
+                              placeholder="Anything else I should know before replying..."
+                              value={formData.additionalNotes}
+                              onChange={(e) =>
+                                updateForm('additionalNotes', e.target.value)
+                              }
+                            />
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* Inline Submission Error */}
+                  {submitError && (
+                    <div
+                      role="alert"
+                      className="mt-6 px-4 py-3 border border-tally/50 bg-tally/10 rounded-control text-sm text-ink"
+                    >
+                      {submitError}
+                    </div>
+                  )}
+
+                  {/* Step Navigation Controls */}
+                  <div className="flex items-center justify-between gap-4 pt-8 mt-8 border-t border-ink/10">
+                    {step > 1 ? (
+                      <button
+                        type="button"
+                        onClick={prevStep}
+                        className="inline-flex items-center gap-2 px-4 py-3 border border-ink/15 hover:border-ink/35 hover:bg-elevated text-ink text-spec rounded-control transition-colors duration-200"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        <span>Back</span>
+                      </button>
+                    ) : (
+                      <span className="text-spec text-ink-muted">~2 min brief</span>
+                    )}
+
+                    {step < 5 ? (
+                      <button
+                        type="submit"
+                        className="inline-flex items-center gap-2 px-6 py-3 bg-ink hover:bg-ink/90 text-canvas text-spec font-medium rounded-control transition-colors duration-200"
+                      >
+                        <span>Next</span>
+                        <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      </button>
+                    ) : (
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="inline-flex items-center gap-2 px-6 py-3 bg-tally hover:bg-ember text-ink text-spec font-medium rounded-control transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <span>
+                          {isSubmitting ? 'Submitting...' : 'Submit Project Brief'}
+                        </span>
+                        {!isSubmitting && (
+                          <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                         )}
-                      </select>
-                      <p className="text-xs text-gray-400 mt-2">Selecting a tier allows me to accurately tailor the production scope, crew size, and deliverables to your resources.</p>
-                    </div>
-                    <div>
-                      <label className={labelClass}>Any other details or questions?</label>
-                      <textarea className={`${inputClass} min-h-[120px]`} placeholder="Anything else I should know..." />
-                    </div>
+                      </button>
+                    )}
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Navigation Controls */}
-            <div className="flex justify-between mt-10">
-              {step > 1 ? (
-                <button type="button" onClick={prevStep} className="flex items-center gap-2 px-6 py-3 text-white hover:bg-gray-800 rounded-full transition-colors">
-                  <ArrowLeft className="w-5 h-5" /> Back
-                </button>
-              ) : <div></div>}
-
-              {step < 5 ? (
-                <button type="submit" className="flex items-center gap-2 px-8 py-3 bg-white text-gray-900 font-bold rounded-full hover:bg-gray-200 transition-colors">
-                  Next <ArrowRight className="w-5 h-5" />
-                </button>
-              ) : (
-                <button type="submit" disabled={isSubmitting} className="flex items-center gap-2 px-8 py-3 bg-blue-600 text-white font-bold rounded-full hover:bg-blue-700 transition-colors disabled:opacity-50">
-                  {isSubmitting ? 'Submitting...' : 'Submit Project Brief'}
-                </button>
-              )}
+                </form>
+              </div>
             </div>
-          </form>
-        </motion.div>
-      </div>
+          </div>
+        </div>
+      </main>
+
+      <SiteFooter />
     </div>
   );
 };
