@@ -131,7 +131,7 @@ export const DiscoveryForm: React.FC = () => {
     const endpoint = import.meta.env.VITE_FORMSPREE_ENDPOINT;
     if (!endpoint) {
       setSubmitError(
-        'Form endpoint is currently unconfigured. Please email stayelli.multimedia@gmail.com directly.'
+        'Form endpoint is currently unconfigured. Please email stayelli.creative@gmail.com directly.'
       );
       return;
     }
@@ -150,7 +150,7 @@ export const DiscoveryForm: React.FC = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         setSubmitError(
-          'Submission failed. Please try again or email stayelli.multimedia@gmail.com directly.'
+          'Submission failed. Please try again or email stayelli.creative@gmail.com directly.'
         );
       }
     } catch {
@@ -198,12 +198,12 @@ export const DiscoveryForm: React.FC = () => {
               <div className="border-y border-ink/10 py-6 mb-8 space-y-4">
                 <p className="text-spec text-ink-muted">Direct Contact</p>
                 <a
-                  href="mailto:stayelli.multimedia@gmail.com"
+                  href="mailto:stayelli.creative@gmail.com"
                   className="flex items-center gap-3 text-sm text-ink-secondary hover:text-ink transition-colors"
                 >
                   <Mail className="w-4 h-4 text-ember shrink-0" strokeWidth={1.75} />
                   <span className="font-mono break-all">
-                    stayelli.multimedia@gmail.com
+                    stayelli.creative@gmail.com
                   </span>
                 </a>
                 <div className="flex items-start gap-3 text-sm text-ink-secondary">
@@ -353,10 +353,10 @@ export const DiscoveryForm: React.FC = () => {
               <div className="hidden lg:block pt-2 space-y-2 text-spec text-ink-muted">
                 <p>Prefer email directly?</p>
                 <a
-                  href="mailto:stayelli.multimedia@gmail.com"
+                  href="mailto:stayelli.creative@gmail.com"
                   className="block font-mono text-xs text-ink-secondary hover:text-ink transition-colors lowercase tracking-normal"
                 >
-                  stayelli.multimedia@gmail.com
+                  stayelli.creative@gmail.com
                 </a>
               </div>
             </aside>

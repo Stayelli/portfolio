@@ -248,10 +248,10 @@ export const SiteHeader: React.FC = () => {
               <div className="flex flex-col gap-1.5 text-spec text-ink-muted">
                 <span>Hong Kong &amp; Manila</span>
                 <a
-                  href="mailto:stayelli.multimedia@gmail.com"
+                  href="mailto:stayelli.creative@gmail.com"
                   className="text-ink-secondary hover:text-ink transition-colors lowercase tracking-normal font-sans text-sm"
                 >
-                  stayelli.multimedia@gmail.com
+                  stayelli.creative@gmail.com
                 </a>
               </div>
             </div>
