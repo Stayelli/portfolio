@@ -1,0 +1,56 @@
+/* Tactile 35mm monitor grain (fixed, click-through, GPU-light) */
+.stayelli-grain {
+  position: fixed;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  z-index: 55;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+  animation: stayelli-grain-shift 6s steps(4) infinite;
+}
+
+@keyframes stayelli-grain-shift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(-1.5%, 1%, 0);
+  }
+  50% {
+    transform: translate3d(1%, -1.5%, 0);
+  }
+  75% {
+    transform: translate3d(-1%, -1%, 0);
+  }
+}
+
+/* Subtle Tally Red REC dot pulse */
+.stayelli-tally-pulse {
+  animation: stayelli-tally-breath 2.4s ease-in-out infinite;
+}
+
+@keyframes stayelli-tally-breath {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(200, 40, 29, 0.45);
+  }
+  50% {
+    opacity: 0.55;
+    box-shadow: 0 0 0 4px rgba(200, 40, 29, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stayelli-grain {
+    animation: none;
+  }
+  .stayelli-tally-pulse {
+    animation: none;
+  }
+}
