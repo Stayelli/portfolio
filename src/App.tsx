@@ -345,7 +345,7 @@ function App() {
                       <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </a>
                     <a
-                      href="mailto:stayelli.multimedia@gmail.com"
+                      href="mailto:stayelli.creative@gmail.com"
                       className="inline-flex items-center gap-1 text-spec text-ink-secondary hover:text-ink transition-colors"
                     >
                       <span>Direct Email</span>
@@ -711,7 +711,7 @@ function App() {
                       <span>Resume / CV (PDF)</span>
                     </a>
                     <a
-                      href="https://www.linkedin.com/in/stanley-john-paul-latonero-126486240/"
+                      href="https://www.linkedin.com/in/stanleylatonero/"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 text-spec text-ink-secondary hover:text-ink border-b border-ink/20 hover:border-ink pb-1 transition-colors"

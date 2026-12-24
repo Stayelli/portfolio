@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   motion,
   useAnimationFrame,
+  useInView,
   useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
@@ -43,14 +44,19 @@ export const MaskReveal: React.FC<MaskRevealProps> = ({
   delay = 0,
   animateOnMount = false,
 }) => {
+  const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
+  const isInView = useInView(ref, { once: true, amount: 'some' });
 
   if (reduced) {
     return <div className={className}>{children}</div>;
   }
 
   return (
-    <div className={`overflow-hidden pb-[0.08em] -mb-[0.08em] ${className}`}>
+    <div
+      ref={ref}
+      className={`overflow-hidden pb-[0.08em] -mb-[0.08em] ${className}`}
+    >
       {animateOnMount ? (
         <motion.div
           initial={{ y: '105%', opacity: 0 }}
@@ -62,8 +68,9 @@ export const MaskReveal: React.FC<MaskRevealProps> = ({
       ) : (
         <motion.div
           initial={{ y: '105%', opacity: 0 }}
-          whileInView={{ y: '0%', opacity: 1 }}
-          viewport={{ once: true, amount: 0.18 }}
+          animate={
+            isInView ? { y: '0%', opacity: 1 } : { y: '105%', opacity: 0 }
+          }
           transition={{ duration: 0.6, delay, ease: REVEAL_EASE }}
         >
           {children}

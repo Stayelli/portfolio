@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Copy } from 'lucide-react';
 import { MagneticWrap, MaskReveal } from '../motion/CinemaPrimitives';
 
-const EMAIL = 'stayelli.multimedia@gmail.com';
+const EMAIL = 'stayelli.creative@gmail.com';
 
 const SOCIAL_LINKS = [
   { label: 'Instagram', href: 'https://www.instagram.com/bystayelli/' },
@@ -10,7 +10,7 @@ const SOCIAL_LINKS = [
   { label: 'X / Twitter', href: 'https://twitter.com/stayelli' },
   {
     label: 'LinkedIn',
-    href: 'https://www.linkedin.com/in/stanley-john-paul-latonero-126486240/',
+    href: 'https://www.linkedin.com/in/stanleylatonero/',
   },
 ];
 
