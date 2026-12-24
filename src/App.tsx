@@ -24,6 +24,8 @@ import {
 } from './components/work/ShowreelSlate';
 import { CaseStudyModal } from './components/work/CaseStudyModal';
 import { GradeCompareStrip } from './components/work/GradeCompareStrip';
+import { VerticalReelStrip } from './components/work/VerticalReelStrip';
+import { InstagramReelStrip } from './components/work/InstagramReelStrip';
 import {
   MagneticWrap,
   MaskReveal,
@@ -458,44 +460,15 @@ function App() {
                     )}
 
                     {verticalVideos.length > 0 && (
-                      <div className="space-y-6 pt-8 border-t border-ink/10">
-                        <div className="flex items-baseline justify-between gap-4">
-                          <h3 className="text-spec text-ink-secondary">
-                            Vertical Reels &amp; Concepts · 9:16
-                          </h3>
-                          <span className="text-spec text-ink-muted">
-                            {String(verticalVideos.length).padStart(2, '0')} Cuts
-                          </span>
-                        </div>
-
-                        <motion.div
-                          layout
-                          className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10"
-                        >
-                          {verticalVideos.map((project, idx) => (
-                            <motion.div
-                              key={project.id}
-                              layout
-                              initial={{ opacity: 0, y: 18 }}
-                              whileInView={{ opacity: 1, y: 0 }}
-                              viewport={{ once: true, amount: 0.05 }}
-                              transition={{
-                                duration: 0.45,
-                                delay: Math.min(idx * 0.045, 0.27),
-                                ease: REVEAL_EASE,
-                              }}
-                            >
-                              <ProjectPlate
-                                project={project}
-                                index={landscapeVideos.length + idx}
-                                variant="vertical"
-                                onOpen={(proj) => openProject(proj, false)}
-                              />
-                            </motion.div>
-                          ))}
-                        </motion.div>
-                      </div>
+                      <VerticalReelStrip
+                        projects={verticalVideos}
+                        startIndex={landscapeVideos.length}
+                        maxItems={20}
+                        onOpen={(proj) => openProject(proj, false)}
+                      />
                     )}
+
+                    <InstagramReelStrip maxItems={20} />
                   </motion.div>
                 ) : (
                   <motion.div
