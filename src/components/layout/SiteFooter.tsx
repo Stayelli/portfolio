@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Copy } from 'lucide-react';
+import { MagneticWrap, MaskReveal } from '../motion/CinemaPrimitives';
 
 const EMAIL = 'stayelli.multimedia@gmail.com';
 
@@ -58,14 +59,17 @@ export const SiteFooter: React.FC = () => {
               <span>Booking Open · Hong Kong &amp; Manila</span>
             </div>
 
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-medium tracking-[-0.03em] leading-[1.06] text-ink max-w-xl">
-              Have a shoot, edit, or grade I can help bring into focus?
-            </h2>
+            <MaskReveal>
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-medium tracking-[-0.03em] leading-[1.06] text-ink max-w-xl">
+                Have a shoot, edit, or grade I can help bring into focus?
+              </h2>
+            </MaskReveal>
 
             <div className="flex flex-wrap items-center gap-4 pt-1">
               <button
                 type="button"
                 onClick={handleCopyEmail}
+                data-cursor="COPY"
                 className="group inline-flex items-center gap-3 px-4 py-3 bg-surface hover:bg-elevated border border-ink/15 hover:border-ember/60 rounded-control transition-colors duration-200"
                 aria-label="Copy email address"
               >
@@ -87,13 +91,15 @@ export const SiteFooter: React.FC = () => {
                 </span>
               </button>
 
-              <a
-                href="/start"
-                className="inline-flex items-center gap-1.5 px-5 py-3 bg-tally hover:bg-ember text-ink text-spec font-medium rounded-control transition-colors duration-200"
-              >
-                Project Brief
-                <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </a>
+              <MagneticWrap>
+                <a
+                  href="/start"
+                  className="inline-flex items-center gap-1.5 px-5 py-3 bg-tally hover:bg-ember text-ink text-spec font-medium rounded-control transition-colors duration-200"
+                >
+                  Project Brief
+                  <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                </a>
+              </MagneticWrap>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-sm font-mono text-ink-secondary tabular-nums">
@@ -138,7 +144,6 @@ export const SiteFooter: React.FC = () => {
                   </a>
                 </li>
                 <li>
-                  {/* Placeholder PDF path — place file at public/resume.pdf before launch */}
                   <a
                     href="/resume.pdf"
                     target="_blank"

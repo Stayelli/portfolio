@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Play } from 'lucide-react';
 import { PortfolioProject } from '../../data/portfolioData';
+import { AfCornerBrackets } from '../motion/CinemaPrimitives';
 
 const YT_THUMB_MATCH =
   /^https?:\/\/(?:i\.ytimg\.com|img\.youtube\.com)\/vi\/([^/]+)\/[^/]+\.jpg/i;
@@ -137,7 +138,8 @@ export const ShowreelSlate: React.FC<ShowreelSlateProps> = ({
     <button
       type="button"
       onClick={() => onPlay(project)}
-      className="group block w-full text-left viewfinder-frame cinema-frame overflow-hidden focus-visible:outline-offset-4"
+      data-cursor="PLAY"
+      className="group relative block w-full text-left cinema-frame overflow-hidden focus-visible:outline-offset-4"
       aria-label={`Play featured reel: ${displayTitle}`}
     >
       <div className="relative aspect-video w-full overflow-hidden bg-[#050507]">
@@ -176,10 +178,15 @@ export const ShowreelSlate: React.FC<ShowreelSlateProps> = ({
           aria-hidden="true"
         />
 
+        <AfCornerBrackets variant="inside" alwaysVisible />
+
         {/* Top Viewfinder Readout */}
         <div className="absolute top-3.5 inset-x-4 flex items-center justify-between gap-4 text-spec text-ink/90">
           <span className="inline-flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-tally" aria-hidden="true" />
+            <span
+              className="w-1.5 h-1.5 rounded-full bg-tally stayelli-tally-pulse"
+              aria-hidden="true"
+            />
             <span>Featured Reel · {project.year}</span>
           </span>
           <span className="hidden sm:inline text-ink-secondary">
@@ -189,7 +196,7 @@ export const ShowreelSlate: React.FC<ShowreelSlateProps> = ({
 
         {/* Center Play Trigger */}
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className="inline-flex items-center gap-2.5 px-5 py-3 bg-canvas/85 border border-ink/25 rounded-control text-spec text-ink transition-all duration-300 ease-cinema group-hover:bg-tally group-hover:border-tally group-hover:scale-[1.03]">
+          <span className="inline-flex items-center gap-2.5 px-5 py-3 bg-canvas/85 border border-ink/25 rounded-control text-spec text-ink transition-all duration-300 ease-cinema group-hover:bg-tally group-hover:border-tally group-hover:scale-[1.04]">
             <Play className="w-3.5 h-3.5 fill-current" strokeWidth={1.75} />
             <span>Play Reel</span>
           </span>
@@ -252,48 +259,50 @@ export const ProjectPlate: React.FC<ProjectPlateProps> = ({
     <button
       type="button"
       onClick={() => onOpen(project)}
+      data-cursor={project.category === 'Videos' ? 'VIEW' : 'OPEN'}
       className="group flex flex-col w-full text-left focus-visible:outline-offset-4"
     >
-      {/* Visual Plate */}
-      <div
-        className={`relative w-full ${aspectClass} overflow-hidden rounded-frame border border-ink/10 bg-surface transition-colors duration-300 ease-cinema group-hover:border-ember/55`}
-      >
-        {!exhausted ? (
-          <img
-            key={src}
-            src={src}
-            alt={displayTitle}
-            onError={handleError}
-            onLoad={handleLoad}
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover scale-100 transition-transform duration-500 ease-cinema group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div
-            className="w-full h-full bg-elevated"
-            aria-hidden="true"
-          />
-        )}
+      {/* Visual Plate Wrapper (outer brackets sit cleanly outside overflow-hidden box) */}
+      <div className="relative w-full">
+        <AfCornerBrackets variant="outside" />
 
-        {project.category === 'Videos' && (
-          <>
-            <div
-              className="absolute inset-0 bg-canvas/15 group-hover:bg-canvas/5 transition-colors duration-300"
-              aria-hidden="true"
+        <div
+          className={`relative w-full ${aspectClass} overflow-hidden rounded-frame border border-ink/10 bg-surface transition-colors duration-300 ease-cinema group-hover:border-ember/55`}
+        >
+          {!exhausted ? (
+            <img
+              key={src}
+              src={src}
+              alt={displayTitle}
+              onError={handleError}
+              onLoad={handleLoad}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover scale-100 transition-transform duration-500 ease-cinema group-hover:scale-[1.03]"
             />
-            <span
-              className="absolute bottom-3 right-3 inline-flex items-center justify-center w-9 h-9 bg-canvas/85 border border-ink/20 rounded-control text-ink transition-colors duration-200 group-hover:bg-tally group-hover:border-tally"
-              aria-hidden="true"
-            >
-              <Play className="w-3.5 h-3.5 fill-current ml-0.5" strokeWidth={1.75} />
-            </span>
-          </>
-        )}
+          ) : (
+            <div className="w-full h-full bg-elevated" aria-hidden="true" />
+          )}
 
-        <span className="absolute top-3 left-3 px-2 py-0.5 bg-canvas/85 border border-ink/10 rounded-frame text-[10px] font-mono uppercase tracking-[0.08em] text-ink-secondary">
-          {getFormatLabel(project)}
-        </span>
+          {project.category === 'Videos' && (
+            <>
+              <div
+                className="absolute inset-0 bg-canvas/15 group-hover:bg-canvas/5 transition-colors duration-300"
+                aria-hidden="true"
+              />
+              <span
+                className="absolute bottom-3 right-3 inline-flex items-center justify-center w-9 h-9 bg-canvas/85 border border-ink/20 rounded-control text-ink transition-colors duration-200 group-hover:bg-tally group-hover:border-tally"
+                aria-hidden="true"
+              >
+                <Play className="w-3.5 h-3.5 fill-current ml-0.5" strokeWidth={1.75} />
+              </span>
+            </>
+          )}
+
+          <span className="absolute top-3 left-3 px-2 py-0.5 bg-canvas/85 border border-ink/10 rounded-frame text-[10px] font-mono uppercase tracking-[0.08em] text-ink-secondary">
+            {getFormatLabel(project)}
+          </span>
+        </div>
       </div>
 
       {/* Always-Visible Metadata */}
