@@ -23,6 +23,7 @@ import {
   isVerticalProject,
 } from './components/work/ShowreelSlate';
 import { CaseStudyModal } from './components/work/CaseStudyModal';
+import { GradeCompareStrip } from './components/work/GradeCompareStrip';
 import {
   MagneticWrap,
   MaskReveal,
@@ -649,10 +650,17 @@ function App() {
                           </motion.div>
                         )}
                       </AnimatePresence>
-                    </motion.div>
+</motion.div>
                   );
                 })}
               </div>
+
+              <GradeCompareStrip
+                onOpenProject={(projectId) => {
+                  const match = portfolioProjects.find((p) => p.id === projectId);
+                  if (match) openProject(match, false);
+                }}
+              />
             </div>
           </section>
 
